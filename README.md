@@ -24,8 +24,9 @@ flowchart LR
 
 WhatsApp exige que cada sticker sea un WebP de 512×512 con fondo
 transparente, de 100 KB como máximo si es estático y de 500 KB si es
-animado. Los packs llevan de 3 a 30 stickers y un icono de 96×96 que no pase
-de 50 KB.
+animado (con una duración máxima de 10 segundos y al menos 8 ms por
+fotograma). Los packs llevan de 3 a 30 stickers, un icono de 96×96 que no
+pase de 50 KB y no pueden mezclar stickers estáticos y animados.
 
 ## Fases
 
@@ -42,7 +43,8 @@ son animados y la URL de la imagen más grande.
 - **Aprendizaje:** peticiones HTTP, códigos de estado, JSON, explorar una API
   con `curl` o el navegador antes de programar.
 - **Comprobación:** probar con un canal sin cuenta en 7TV y con un ID que no
-  existe, y explicar qué devuelve la API en cada caso.
+  existe, explicar por qué 7TV responde igual en ambos casos, y contemplar un
+  canal con cuenta en 7TV pero sin `emote_set` activo o con el set vacío.
 
 ### 2. Emotes de Twitch de un canal
 
@@ -69,7 +71,8 @@ descargarlos a una carpeta.
 ### 4. Convertir a sticker
 
 Escalar cada emote a 512×512 con fondo transparente y comprimirlo hasta que
-quepa en el límite de WhatsApp, también los animados.
+quepa en el límite de WhatsApp, primero los estáticos y después los animados
+(respetando los límites de duración y separando packs estáticos de animados).
 
 - **Aprendizaje:** procesado de imágenes con Pillow, fotogramas y duración de
   una animación, buscar la calidad máxima que cumple un límite.
@@ -87,8 +90,19 @@ que añada a WhatsApp un pack fijo generado en la fase 4.
 
 ### 6. Todo en la app
 
-Buscar el canal desde la app, elegir emotes, convertirlos en el teléfono y
-añadirlos como pack. Después, publicar el repo y la APK.
+Buscar el canal desde la app, elegir emotes, convertirlos y añadirlos como
+pack. Después, publicar el repo y la APK.
+
+Antes de empezar esta fase hay que elegir arquitectura, porque una APK pública
+no puede incluir un `client_secret` de Twitch y Android no codifica WebP
+animado de serie:
+
+- **Con backend propio en Python:** reutilizar las fases 1 a 4 en una API REST
+  propia que guarde el secreto y convierta los stickers (requiere alojar el
+  servidor si la app es pública).
+- **Todo en el teléfono:** usar el flujo OAuth de Twitch para clientes
+  públicos (con inicio de sesión del usuario) y una librería nativa para
+  generar WebP animado en Android.
 
 ## Uso
 
