@@ -1,0 +1,194 @@
+package io.github.mateozariquiey.seventv2w.ui
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import io.github.mateozariquiey.seventv2w.seventv.Emote
+import io.github.mateozariquiey.seventv2w.sticker.MAX_STICKERS
+import io.github.mateozariquiey.seventv2w.sticker.MIN_STICKERS
+
+/** Los emotes de un canal, para elegir los que van al pack. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ChannelScreen(viewModel: AppViewModel) {
+    val channel = viewModel.channel ?: return
+    val animatedCount = viewModel.emotes.count { it.animated }
+    val staticCount = viewModel.emotes.size - animatedCount
+    val filter = viewModel.filter.trim()
+    val visible = viewModel.emotes.filter {
+        it.animated == viewModel.showAnimated && it.name.contains(filter, ignoreCase = true)
+    }
+    val selected = viewModel.selected
+    var askingName by rememberSaveable { mutableStateOf(false) }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(channel.displayName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                navigationIcon = {
+                    IconButton(onClick = viewModel::closeChannel) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+                    }
+                },
+            )
+        },
+        bottomBar = {
+            Surface(tonalElevation = 3.dp) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "${selected.size} de $MAX_STICKERS elegidos (mínimo $MIN_STICKERS)",
+                        modifier = Modifier.weight(1f),
+                    )
+                    Button(onClick = { askingName = true }, enabled = selected.size >= MIN_STICKERS) {
+                        Text("Crear pack")
+                    }
+                }
+            }
+        },
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            // Dos pestañas, porque WhatsApp no deja mezclar estáticos y animados en un pack.
+            PrimaryTabRow(selectedTabIndex = if (viewModel.showAnimated) 1 else 0) {
+                Tab(
+                    selected = !viewModel.showAnimated,
+                    onClick = { viewModel.showAnimated = false },
+                    text = { Text("Estáticos ($staticCount)") },
+                )
+                Tab(
+                    selected = viewModel.showAnimated,
+                    onClick = { viewModel.showAnimated = true },
+                    text = { Text("Animados ($animatedCount)") },
+                )
+            }
+            OutlinedTextField(
+                value = viewModel.filter,
+                onValueChange = { viewModel.filter = it },
+                label = { Text("Filtrar por nombre") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+            when {
+                viewModel.loadingEmotes -> CenteredBox { CircularProgressIndicator() }
+                viewModel.emotes.isEmpty() -> CenteredBox { Text("Este canal no tiene emotes en 7TV.") }
+                visible.isEmpty() -> CenteredBox { Text("No hay emotes que mostrar aquí.") }
+                else -> LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = 84.dp),
+                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    items(visible, key = { it.id }) { emote ->
+                        EmoteCell(emote, selected = emote.id in selected, onClick = { viewModel.toggle(emote) })
+                    }
+                }
+            }
+        }
+    }
+
+    if (askingName) {
+        PackNameDialog(
+            initialName = if (viewModel.showAnimated) "${channel.displayName} animados" else channel.displayName,
+            onCreate = { name ->
+                askingName = false
+                viewModel.createPack(name)
+            },
+            onCancel = { askingName = false },
+        )
+    }
+}
+
+@Composable
+private fun CenteredBox(content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) { content() }
+}
+
+@Composable
+private fun EmoteCell(emote: Emote, selected: Boolean, onClick: () -> Unit) {
+    Surface(
+        selected = selected,
+        onClick = onClick,
+        shape = MaterialTheme.shapes.medium,
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+        border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+    ) {
+        Column(Modifier.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            AsyncImage(
+                model = emote.thumbnailUrl,
+                contentDescription = null,
+                modifier = Modifier.fillMaxWidth().aspectRatio(1f).padding(4.dp),
+            )
+            Text(
+                emote.name,
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun PackNameDialog(initialName: String, onCreate: (String) -> Unit, onCancel: () -> Unit) {
+    var name by rememberSaveable { mutableStateOf(initialName) }
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text("Nombre del pack") },
+        text = {
+            OutlinedTextField(
+                value = name,
+                // WhatsApp no admite nombres de más de 128 caracteres.
+                onValueChange = { name = it.take(128) },
+                singleLine = true,
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { onCreate(name.trim()) }, enabled = name.isNotBlank()) { Text("Crear") }
+        },
+        dismissButton = { TextButton(onClick = onCancel) { Text("Cancelar") } },
+    )
+}

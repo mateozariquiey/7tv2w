@@ -1,7 +1,0 @@
-[project]
-name = "7tv2w"
-version = "0.1.0"
-description = "Convierte emotes de Twitch y 7TV en stickers de WhatsApp"
-readme = "README.md"
-requires-python = ">=3.13"
-dependencies = []

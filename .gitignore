@@ -1,16 +1,7 @@
-# Python-generated files
-__pycache__/
-*.py[oc]
+# Lo que generan Gradle, Kotlin y Android Studio
 build/
-dist/
-wheels/
-*.egg-info
-
-# Virtual environments
-.venv
-
-# Secretos (Client ID y secreto de Twitch)
-.env
-
-# Stickers generados
-salida/
+.gradle/
+.kotlin/
+.idea/
+*.iml
+local.properties

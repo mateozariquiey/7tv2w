@@ -1,0 +1,4 @@
+<resources>
+    <!-- Solo decide el fondo de la ventana mientras arranca la app. Los colores de verdad los pone Compose. -->
+    <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>
