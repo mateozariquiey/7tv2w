@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  El icono en un solo color, para los iconos con tema de Android 13 en adelante, que lo tiñen
+  con el color del fondo de pantalla. Es el contorno de la pegatina y la silueta del gato.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:pivotX="54"
+        android:pivotY="53"
+        android:rotation="-7"
+        android:scaleX="0.9"
+        android:scaleY="0.9"
+        android:translateY="1">
+        <path
+            android:pathData="M39,26 H69 A12,12 0 0 1 81,38 V62 L63,80 H39 A12,12 0 0 1 27,68 V38 A12,12 0 0 1 39,26 Z"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineJoin="round"
+            android:strokeWidth="3.5" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M81,62 H71 A8,8 0 0 0 63,70 V80 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M36.5,49 L37,35 L48.5,41.5 Z M69.5,49 L69,35 L57.5,41.5 Z"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineJoin="round"
+            android:strokeWidth="2" />
+        <!-- La cabeza, con los ojos como huecos. -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M35.5,54 a17.5,14 0 1,0 35,0 a17.5,14 0 1,0 -35,0 Z M43.4,53 a2.6,3.7 0 1,0 5.2,0 a2.6,3.7 0 1,0 -5.2,0 Z M57.4,53 a2.6,3.7 0 1,0 5.2,0 a2.6,3.7 0 1,0 -5.2,0 Z" />
+    </group>
+</vector>

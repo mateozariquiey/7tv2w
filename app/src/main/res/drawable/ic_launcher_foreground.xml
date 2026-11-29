@@ -1,16 +1,60 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Una pegatina con la esquina despegada y la cara de un gato, como un emote hecho sticker. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M40,30 L68,30 A10,10 0 0 1 78,40 L78,58 L58,78 L40,78 A10,10 0 0 1 30,68 L30,40 A10,10 0 0 1 40,30 Z" />
-    <path
-        android:fillColor="#B8E6C9"
-        android:pathData="M78,58 L66,58 A8,8 0 0 0 58,66 L58,78 Z" />
-    <path
-        android:fillColor="#1F8B4C"
-        android:pathData="M42,42 L64,42 L64,47 L53,66 L46,66 L57,47.5 L42,47.5 Z" />
+    <!-- Todo va algo girado y encogido, para que quepa en la zona que ningún recorte de icono tapa. -->
+    <group
+        android:pivotX="54"
+        android:pivotY="53"
+        android:rotation="-7"
+        android:scaleX="0.9"
+        android:scaleY="0.9"
+        android:translateY="1">
+        <!-- Sombra de la pegatina. -->
+        <path
+            android:fillAlpha="0.22"
+            android:fillColor="#000000"
+            android:pathData="M39,29 H69 A12,12 0 0 1 81,41 V65 L63,83 H39 A12,12 0 0 1 27,71 V41 A12,12 0 0 1 39,29 Z" />
+        <!-- La pegatina y su esquina doblada. -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M39,26 H69 A12,12 0 0 1 81,38 V62 L63,80 H39 A12,12 0 0 1 27,68 V38 A12,12 0 0 1 39,26 Z" />
+        <path
+            android:fillColor="#CBB8FF"
+            android:pathData="M81,62 H71 A8,8 0 0 0 63,70 V80 Z" />
+        <!-- Orejas, con su interior más claro. -->
+        <path
+            android:fillColor="#FF9F2E"
+            android:pathData="M36.5,49 L37,35 L48.5,41.5 Z M69.5,49 L69,35 L57.5,41.5 Z"
+            android:strokeColor="#FF9F2E"
+            android:strokeLineJoin="round"
+            android:strokeWidth="2" />
+        <path
+            android:fillColor="#FFD3A1"
+            android:pathData="M39.5,45 L39.8,39.2 L44.6,42 Z M66.5,45 L66.2,39.2 L61.4,42 Z" />
+        <!-- Cabeza. -->
+        <path
+            android:fillColor="#FF9F2E"
+            android:pathData="M35.5,54 a17.5,14 0 1,0 35,0 a17.5,14 0 1,0 -35,0 Z" />
+        <!-- Ojos, con un brillo cada uno. -->
+        <path
+            android:fillColor="#2A1A3F"
+            android:pathData="M43.4,53 a2.6,3.7 0 1,0 5.2,0 a2.6,3.7 0 1,0 -5.2,0 Z M57.4,53 a2.6,3.7 0 1,0 5.2,0 a2.6,3.7 0 1,0 -5.2,0 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M46,51.5 a0.9,0.9 0 1,0 1.8,0 a0.9,0.9 0 1,0 -1.8,0 Z M60,51.5 a0.9,0.9 0 1,0 1.8,0 a0.9,0.9 0 1,0 -1.8,0 Z" />
+        <!-- Nariz y boca. -->
+        <path
+            android:fillColor="#E0567A"
+            android:pathData="M51.3,57.6 a1.7,1.2 0 1,0 3.4,0 a1.7,1.2 0 1,0 -3.4,0 Z" />
+        <path
+            android:pathData="M48.6,60 Q50.8,63 53,60 Q55.2,63 57.4,60"
+            android:strokeColor="#2A1A3F"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="1.5" />
+    </group>
 </vector>
