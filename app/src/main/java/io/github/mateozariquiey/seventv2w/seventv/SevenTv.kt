@@ -4,9 +4,11 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
+import java.util.Locale
 
 /** Un canal de Twitch que tiene cuenta en 7TV. */
 class Channel(
@@ -39,20 +41,69 @@ class Emote(
     val staticUrl: String get() = if (animated) "$baseUrl/4x_static.webp" else fullUrl
 }
 
+/** Qué emotes se piden al buscar en todo 7TV. */
+enum class EmoteKind { STATIC, ANIMATED, ANY }
+
+/** Una página de la búsqueda en todo 7TV. [hasMore] dice si merece la pena pedir la siguiente. */
+class EmotePage(val emotes: List<Emote>, val hasMore: Boolean)
+
+/** Un emote de la búsqueda con su puntuación de uso, que es por lo que se ordena. */
+class ScoredEmote(val emote: Emote, val score: Double)
+
 /** Cliente de la API pública de 7TV, que no pide autenticación. */
 class SevenTvApi(private val http: OkHttpClient) {
 
     /** Busca canales por nombre. 7TV devuelve coincidencias aproximadas. */
     fun searchChannels(query: String): List<Channel> {
+        val response = graphQl("$BASE_URL/gql", SEARCH_QUERY, JSONObject().put("q", query))
+        return parsed { parseChannels(response, query) }
+    }
+
+    /**
+     * Busca emotes en todo 7TV, de los más usados a los menos. Sin texto devuelve los más usados
+     * de todos. Con texto junta los que lo llevan en el nombre con los que lo tienen de etiqueta
+     * (por ejemplo «cat»), que son dos búsquedas distintas en 7TV. La primera página es la 1.
+     */
+    fun searchEmotes(text: String, kind: EmoteKind, page: Int): EmotePage {
+        val words = text.lowercase(Locale.ROOT).split(' ').filter { it.isNotBlank() }
+        if (words.isEmpty()) {
+            val top = emoteSearch(name = null, tags = emptyList(), kind, page)
+            return EmotePage(top.map { it.emote }, hasMore = top.size == EMOTES_PER_PAGE)
+        }
+        val byName = emoteSearch(name = text.trim(), tags = emptyList(), kind, page)
+        val byTag = emoteSearch(name = null, tags = words, kind, page)
+        return EmotePage(
+            emotes = mergeByScore(byName, byTag),
+            hasMore = byName.size == EMOTES_PER_PAGE || byTag.size == EMOTES_PER_PAGE,
+        )
+    }
+
+    private fun emoteSearch(name: String?, tags: List<String>, kind: EmoteKind, page: Int): List<ScoredEmote> {
+        val filters = when (kind) {
+            EmoteKind.STATIC -> JSONObject().put("animated", false)
+            EmoteKind.ANIMATED -> JSONObject().put("animated", true)
+            EmoteKind.ANY -> JSONObject.NULL
+        }
+        val variables = JSONObject()
+            .put("name", name ?: JSONObject.NULL)
+            .put("tags", JSONArray(tags))
+            .put("filters", filters)
+            .put("page", page)
+            .put("perPage", EMOTES_PER_PAGE)
+        val response = graphQl(EMOTE_SEARCH_URL, EMOTE_SEARCH_QUERY, variables)
+        return parsed { parseEmoteSearch(response) }
+    }
+
+    /** Hace una consulta GraphQL y devuelve el texto de la respuesta. */
+    private fun graphQl(url: String, query: String, variables: JSONObject): String {
         val body = JSONObject()
-            .put("query", SEARCH_QUERY)
-            .put("variables", JSONObject().put("q", query))
+            .put("query", query)
+            .put("variables", variables)
             .toString()
             .toRequestBody("application/json".toMediaType())
-        val request = Request.Builder().url("$BASE_URL/gql").post(body).build()
-        http.newCall(request).execute().use { response ->
+        http.newCall(Request.Builder().url(url).post(body).build()).execute().use { response ->
             if (!response.isSuccessful) throw IOException("7TV respondió ${response.code}")
-            return parsed { parseChannels(response.body!!.string(), query) }
+            return response.body!!.string()
         }
     }
 
@@ -78,6 +129,17 @@ class SevenTvApi(private val http: OkHttpClient) {
         const val BASE_URL = "https://7tv.io/v3"
         const val SEARCH_QUERY =
             "query(\$q: String!) { users(query: \$q) { username display_name avatar_url connections { platform id username } } }"
+
+        // La búsqueda de emotes está en la API nueva de 7TV, que es otra dirección.
+        const val EMOTE_SEARCH_URL = "https://api.7tv.app/v4/gql"
+        const val EMOTE_SEARCH_QUERY =
+            "query(\$name: String, \$tags: [String!]!, \$filters: Filters, \$page: Int, \$perPage: Int!) { emotes { " +
+                "search(query: \$name, tags: { tags: \$tags, match: ANY }, filters: \$filters, page: \$page, perPage: \$perPage, " +
+                "sort: { sortBy: TOP_ALL_TIME, order: DESCENDING }) " +
+                "{ items { id defaultName scores { topAllTime } flags { animated } } } } }"
+
+        /** Cuántos emotes se piden cada vez. 7TV admite hasta 100. */
+        const val EMOTES_PER_PAGE = 60
     }
 }
 
@@ -125,6 +187,40 @@ fun parseEmotes(json: String): List<Emote> {
     }
     return result.distinctBy { it.id }
 }
+
+/**
+ * Lee una página de la búsqueda de emotes. Si 7TV contesta con un error (por ejemplo, por pedir
+ * demasiado seguido), lo lanza como fallo.
+ */
+fun parseEmoteSearch(json: String): List<ScoredEmote> {
+    val root = JSONObject(json)
+    val errors = root.optJSONArray("errors")
+    if (errors != null && errors.length() > 0) {
+        throw IOException("7TV respondió: ${errors.getJSONObject(0).text("message")}")
+    }
+    val items = root.optJSONObject("data")?.optJSONObject("emotes")?.optJSONObject("search")?.optJSONArray("items")
+        ?: return emptyList()
+    val result = mutableListOf<ScoredEmote>()
+    for (i in 0 until items.length()) {
+        val item = items.getJSONObject(i)
+        val id = item.getString("id")
+        val emote = Emote(
+            id = id,
+            name = item.getString("defaultName"),
+            animated = item.optJSONObject("flags")?.optBoolean("animated") ?: false,
+            // La búsqueda no da la carpeta del emote, pero siempre es esta.
+            baseUrl = "$EMOTE_CDN_URL/$id",
+        )
+        result += ScoredEmote(emote, item.optJSONObject("scores")?.optDouble("topAllTime", 0.0) ?: 0.0)
+    }
+    return result
+}
+
+/** Junta varias listas de la búsqueda en una, de más a menos usados y sin repetir emotes. */
+fun mergeByScore(vararg lists: List<ScoredEmote>): List<Emote> =
+    lists.flatMap { it }.sortedByDescending { it.score }.map { it.emote }.distinctBy { it.id }
+
+private const val EMOTE_CDN_URL = "https://cdn.7tv.app/emote"
 
 /** El texto de un campo, o vacío si falta o es null. En Android, optString devuelve "null" para un null. */
 private fun JSONObject.text(key: String): String = if (isNull(key)) "" else optString(key)

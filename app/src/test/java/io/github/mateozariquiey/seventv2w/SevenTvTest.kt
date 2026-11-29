@@ -1,11 +1,15 @@
 package io.github.mateozariquiey.seventv2w
 
+import io.github.mateozariquiey.seventv2w.seventv.mergeByScore
 import io.github.mateozariquiey.seventv2w.seventv.parseChannels
+import io.github.mateozariquiey.seventv2w.seventv.parseEmoteSearch
 import io.github.mateozariquiey.seventv2w.seventv.parseEmotes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
 
 /** Las respuestas son recortes de las de verdad de 7TV, con la misma forma. */
 class SevenTvTest {
@@ -101,5 +105,43 @@ class SevenTvTest {
         assertTrue(parseEmotes("""{"id":"1"}""").isEmpty())
         assertTrue(parseEmotes("""{"id":"1","emote_set":{"id":"s"}}""").isEmpty())
         assertTrue(parseEmotes("""{"id":"1","emote_set":{"id":"s","emotes":[]}}""").isEmpty())
+    }
+
+    @Test
+    fun `lee una página de la búsqueda en todo 7TV`() {
+        val json = """
+            {"data":{"emotes":{"search":{"items":[
+              {"id":"01F6MQ33FG000FFJ97ZB8MWV52","defaultName":"catJAM","scores":{"topAllTime":284858},"flags":{"animated":true}},
+              {"id":"01F6NMMEER00015NVG2J8ZH77N","defaultName":"Sadge","scores":{"topAllTime":203310},"flags":{"animated":false}}
+            ]}}}}
+        """
+
+        val found = parseEmoteSearch(json)
+
+        assertEquals(listOf("catJAM", "Sadge"), found.map { it.emote.name })
+        assertEquals(listOf(true, false), found.map { it.emote.animated })
+        assertEquals(listOf(284858.0, 203310.0), found.map { it.score })
+        assertEquals("https://cdn.7tv.app/emote/01F6MQ33FG000FFJ97ZB8MWV52/4x.webp", found[0].emote.fullUrl)
+    }
+
+    @Test
+    fun `una búsqueda sin resultados da una lista vacía y un error de 7TV es un fallo`() {
+        assertTrue(parseEmoteSearch("""{"data":{"emotes":{"search":{"items":[]}}}}""").isEmpty())
+
+        val error = assertThrows(IOException::class.java) {
+            parseEmoteSearch("""{"data":null,"errors":[{"message":"RATE_LIMIT_EXCEEDED rate limit exceeded"}]}""")
+        }
+        assertTrue(error.message!!.contains("RATE_LIMIT_EXCEEDED"))
+    }
+
+    @Test
+    fun `junta la búsqueda por nombre y por etiqueta de más a menos usados y sin repetir`() {
+        fun scored(id: String, score: Double) = parseEmoteSearch(
+            """{"data":{"emotes":{"search":{"items":[{"id":"$id","defaultName":"$id","scores":{"topAllTime":$score},"flags":{"animated":false}}]}}}}""",
+        ).single()
+        val byName = listOf(scored("cat", 1000.0), scored("catJAM", 900.0))
+        val byTag = listOf(scored("HUH", 5000.0), scored("catJAM", 900.0), scored("meow", 10.0))
+
+        assertEquals(listOf("HUH", "cat", "catJAM", "meow"), mergeByScore(byName, byTag).map { it.id })
     }
 }

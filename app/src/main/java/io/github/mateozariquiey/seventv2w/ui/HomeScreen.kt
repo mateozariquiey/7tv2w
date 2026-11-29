@@ -26,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -47,7 +48,7 @@ import coil3.compose.AsyncImage
 import io.github.mateozariquiey.seventv2w.seventv.Channel
 import io.github.mateozariquiey.seventv2w.sticker.StickerPack
 
-/** Pantalla de inicio: buscar un canal y, debajo, los packs ya creados. */
+/** Pantalla de inicio: buscar un canal o entrar a buscar en todo 7TV y, debajo, los packs ya creados. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(viewModel: AppViewModel, onAddToWhatsApp: (StickerPack) -> Unit) {
@@ -83,6 +84,12 @@ fun HomeScreen(viewModel: AppViewModel, onAddToWhatsApp: (StickerPack) -> Unit) 
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
+            item {
+                // Para packs por tema (gatos, pepes…), que juntan emotes de muchos canales.
+                OutlinedButton(onClick = viewModel::explore, modifier = Modifier.fillMaxWidth()) {
+                    Text("Buscar emotes en todo 7TV")
+                }
+            }
 
             val results = viewModel.searchResults
             if (results != null) {
@@ -98,7 +105,7 @@ fun HomeScreen(viewModel: AppViewModel, onAddToWhatsApp: (StickerPack) -> Unit) 
             if (viewModel.packs.isEmpty()) {
                 item {
                     Text(
-                        "Todavía no hay ninguno. Busca un canal, elige emotes y crea el primero.",
+                        "Todavía no hay ninguno. Busca un canal o busca en todo 7TV, elige emotes y crea el primero.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }

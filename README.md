@@ -1,7 +1,8 @@
 # 7tv2w
 
-App de Android que convierte los emotes de 7TV de un canal de Twitch en packs
-de stickers de WhatsApp, estáticos y animados.
+App de Android que convierte emotes de 7TV en packs de stickers de WhatsApp,
+estáticos y animados. Los emotes se eligen de un canal de Twitch, de la
+búsqueda en todo 7TV o de varios sitios a la vez, para hacer packs por tema.
 
 Es una app de uso personal que, si funciona bien, se publicará como código
 abierto. Existe una parecida,
@@ -15,7 +16,9 @@ ideas, sin copiar su código, que es GPL-3.0.
 flowchart LR
     A[Nombre del canal] --> B[Búsqueda de 7TV<br/>nombre → ID de Twitch]
     B --> C[API de 7TV<br/>emotes del canal]
+    H[Tema o nombre<br/>«cat», «pepe»…] --> I[Búsqueda en todo 7TV<br/>de más a menos usados]
     C --> D[Elegir emotes<br/>de 3 a 30 por pack]
+    I --> D
     D --> E[Descargar y convertir<br/>WebP 512×512]
     E --> F[Pack guardado<br/>en el teléfono]
     F --> G[«Añadir a WhatsApp»]
@@ -23,7 +26,10 @@ flowchart LR
 
 Todo ocurre en el teléfono, sin servidor propio ni cuentas. La app busca el
 canal, enseña sus emotes separados en estáticos y animados, y con los que
-elijas crea un pack que se queda guardado en la app. Un emote animado también
+elijas crea un pack que se queda guardado en la app. También se puede buscar
+en todo 7TV, que empieza por los emotes más usados y busca a la vez por nombre
+y por etiqueta. Los emotes elegidos se conservan al cambiar de canal o de
+búsqueda, así que un pack puede juntar emotes de varios sitios. Un emote animado también
 puede ir en un pack de estáticos, con el interruptor «Incluir animados en
 fijo», que usa la imagen fija que 7TV guarda de cada uno (su primer
 fotograma). WhatsApp no recibe los
@@ -67,7 +73,7 @@ Compose. El código está en `app/src/main/java/io/github/mateozariquiey/seventv
 
 | Paquete | Qué hace |
 | --- | --- |
-| `seventv` | Cliente de la API de 7TV: buscar canales y listar sus emotes. |
+| `seventv` | Cliente de la API de 7TV: buscar canales, listar sus emotes y buscar emotes en todo 7TV. |
 | `webp` | Lee y escribe el contenedor WebP (los trozos RIFF y los fotogramas). |
 | `sticker` | Convierte un emote en sticker y guarda los packs en disco. |
 | `whatsapp` | El `ContentProvider` que WhatsApp consulta y el botón de añadir. |

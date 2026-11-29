@@ -8,6 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.mateozariquiey.seventv2w.seventv.Channel
 import io.github.mateozariquiey.seventv2w.seventv.Emote
+import io.github.mateozariquiey.seventv2w.seventv.EmoteKind
 import io.github.mateozariquiey.seventv2w.seventv.SevenTvApi
 import io.github.mateozariquiey.seventv2w.sticker.BuildResult
 import io.github.mateozariquiey.seventv2w.sticker.MAX_STICKERS
@@ -18,6 +19,7 @@ import io.github.mateozariquiey.seventv2w.sticker.StickerPack
 import io.github.mateozariquiey.seventv2w.whatsapp.StickerContentProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -56,26 +58,45 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     var searchResults by mutableStateOf<List<Channel>?>(null)
         private set
 
-    // Canal abierto y sus emotes.
+    // Los emotes que se están viendo salen de un canal o de la búsqueda en todo 7TV.
     var channel by mutableStateOf<Channel?>(null)
         private set
+    var exploring by mutableStateOf(false)
+        private set
+    val browsing: Boolean get() = channel != null || exploring
+
     var loadingEmotes by mutableStateOf(false)
         private set
     var emotes by mutableStateOf(emptyList<Emote>())
         private set
+    /** La búsqueda en todo 7TV llega por páginas. */
+    var canLoadMore by mutableStateOf(false)
+        private set
+    var loadingMore by mutableStateOf(false)
+        private set
+    private var page = 1
+
     var showAnimated by mutableStateOf(false)
+        private set
+    /** En un canal filtra sus emotes por nombre. En todo 7TV es lo que se busca. */
     var filter by mutableStateOf("")
+        private set
     /** Si la pestaña de estáticos enseña también los animados, congelados en su imagen fija. */
     var animatedAsStatic by mutableStateOf(false)
         private set
+    /** Si la cuadrícula enseña solo los emotes elegidos, para repasarlos o quitar alguno. */
+    var showOnlySelected by mutableStateOf(false)
+        private set
 
     /**
-     * Los emotes elegidos (por su id), uno por pestaña, porque un pack no puede mezclar stickers
-     * estáticos y animados. En el de estáticos puede haber emotes animados, que entran en fijo.
+     * Los emotes elegidos, en el orden en que se eligieron. Se conservan al cambiar de canal o de
+     * búsqueda, para poder juntar en un pack emotes de varios sitios. Hay una lista por pestaña
+     * porque un pack no puede mezclar stickers estáticos y animados. En la de estáticos puede
+     * haber emotes animados, que entran en fijo.
      */
-    private var selectedStatic by mutableStateOf(emptySet<String>())
-    private var selectedAnimated by mutableStateOf(emptySet<String>())
-    val selected: Set<String> get() = if (showAnimated) selectedAnimated else selectedStatic
+    private var selectedStatic by mutableStateOf(emptyList<Emote>())
+    private var selectedAnimated by mutableStateOf(emptyList<Emote>())
+    val selected: List<Emote> get() = if (showAnimated) selectedAnimated else selectedStatic
 
     var build by mutableStateOf<BuildState?>(null)
         private set
@@ -107,13 +128,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun openChannel(opened: Channel) {
+        exploring = false
         channel = opened
         emotes = emptyList()
-        selectedStatic = emptySet()
-        selectedAnimated = emptySet()
+        canLoadMore = false
         filter = ""
-        showAnimated = false
-        animatedAsStatic = false
+        showOnlySelected = false
         loadingEmotes = true
         // Si había otra carga en marcha, su resultado ya no interesa.
         loadJob?.cancel()
@@ -131,44 +151,128 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun closeChannel() {
-        loadJob?.cancel()
+    /** Abre la búsqueda en todo 7TV, que empieza por los emotes más usados. */
+    fun explore() {
         channel = null
+        exploring = true
+        filter = ""
+        showOnlySelected = false
+        reloadExplored()
     }
 
-    /** Los emotes que se pueden elegir en la pestaña que se está viendo. */
-    val tabEmotes: List<Emote>
-        get() = when {
-            showAnimated -> emotes.filter { it.animated }
-            animatedAsStatic -> emotes
-            else -> emotes.filter { !it.animated }
-        }
+    /** Sale del canal o de la búsqueda en todo 7TV. Los emotes elegidos se conservan. */
+    fun closeBrowsing() {
+        loadJob?.cancel()
+        loadingMore = false
+        channel = null
+        exploring = false
+    }
+
+    fun changeFilter(text: String) {
+        filter = text
+        // Se espera un momento antes de buscar, para no pedir con cada letra.
+        if (exploring) reloadExplored(delayMs = SEARCH_DELAY_MS)
+    }
+
+    fun selectTab(animated: Boolean) {
+        if (showAnimated == animated) return
+        showAnimated = animated
+        showOnlySelected = false
+        if (exploring) reloadExplored()
+    }
 
     fun showAnimatedAsStatic(show: Boolean) {
         animatedAsStatic = show
-        if (!show) {
-            // Los animados dejan de verse, así que tampoco pueden quedarse elegidos.
-            val animatedIds = emotes.filter { it.animated }.map { it.id }.toSet()
-            selectedStatic = selectedStatic - animatedIds
+        // Si los animados dejan de verse, tampoco pueden quedarse elegidos.
+        if (!show) selectedStatic = selectedStatic.filter { !it.animated }
+        if (exploring) reloadExplored()
+    }
+
+    fun toggleShowOnlySelected() {
+        showOnlySelected = !showOnlySelected && selected.isNotEmpty()
+    }
+
+    /** Vuelve a pedir la primera página de la búsqueda en todo 7TV, con lo que haya ahora en pantalla. */
+    private fun reloadExplored(delayMs: Long = 0) {
+        loadJob?.cancel()
+        emotes = emptyList()
+        canLoadMore = false
+        loadingMore = false
+        loadingEmotes = true
+        val text = filter
+        val kind = exploredKind()
+        loadJob = viewModelScope.launch {
+            delay(delayMs)
+            try {
+                val result = withContext(Dispatchers.IO) { api.searchEmotes(text, kind, page = 1) }
+                page = 1
+                emotes = result.emotes
+                canLoadMore = result.hasMore
+            } catch (e: IOException) {
+                ensureActive()
+                message = "No se pudo buscar en 7TV: ${e.message}"
+            }
+            loadingEmotes = false
         }
     }
+
+    /** Añade la página siguiente de la búsqueda en todo 7TV. */
+    fun loadMore() {
+        if (!exploring || !canLoadMore || loadingMore || loadingEmotes) return
+        loadingMore = true
+        val text = filter
+        val kind = exploredKind()
+        val next = page + 1
+        loadJob = viewModelScope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) { api.searchEmotes(text, kind, next) }
+                page = next
+                // Una página puede traer emotes que ya estaban, porque junta dos búsquedas.
+                emotes = (emotes + result.emotes).distinctBy { it.id }
+                canLoadMore = result.hasMore
+            } catch (e: IOException) {
+                ensureActive()
+                message = "No se pudieron cargar más emotes: ${e.message}"
+            }
+            loadingMore = false
+        }
+    }
+
+    private fun exploredKind(): EmoteKind = when {
+        showAnimated -> EmoteKind.ANIMATED
+        animatedAsStatic -> EmoteKind.ANY
+        else -> EmoteKind.STATIC
+    }
+
+    /** Los emotes que enseña la cuadrícula. */
+    val visibleEmotes: List<Emote>
+        get() {
+            if (showOnlySelected) return selected
+            val ofTab = when {
+                showAnimated -> emotes.filter { it.animated }
+                animatedAsStatic -> emotes
+                else -> emotes.filter { !it.animated }
+            }
+            // En todo 7TV el texto ya lo ha aplicado la búsqueda, que también mira las etiquetas.
+            return if (exploring) ofTab else ofTab.filter { it.name.contains(filter.trim(), ignoreCase = true) }
+        }
 
     fun toggle(emote: Emote) {
         val current = selected
         val updated = when {
-            emote.id in current -> current - emote.id
-            current.size < MAX_STICKERS -> current + emote.id
+            current.any { it.id == emote.id } -> current.filter { it.id != emote.id }
+            current.size < MAX_STICKERS -> current + emote
             else -> return // el pack ya está lleno
         }
         if (showAnimated) selectedAnimated = updated else selectedStatic = updated
+        if (updated.isEmpty()) showOnlySelected = false
     }
 
     /** Crea un pack con los emotes elegidos en la pestaña que se está viendo. */
     fun createPack(name: String) {
         if (build != null) return
         val animated = showAnimated
-        // En el orden en que salen en la cuadrícula.
-        val chosen = tabEmotes.filter { it.id in selected }
+        val chosen = selected
         build = BuildState.Running(0, chosen.size)
         buildJob = viewModelScope.launch {
             try {
@@ -177,7 +281,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 packs = withContext(Dispatchers.IO) { store.list() }
                 if (result.pack != null) {
-                    if (animated) selectedAnimated = emptySet() else selectedStatic = emptySet()
+                    if (animated) selectedAnimated = emptyList() else selectedStatic = emptyList()
+                    showOnlySelected = false
                     // Al volver al inicio, lo que interesa ver es el pack nuevo y no la búsqueda.
                     searchResults = null
                 }
@@ -214,4 +319,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun trayIconFile(pack: StickerPack): File = store.trayIconFile(pack)
+
+    private companion object {
+        const val SEARCH_DELAY_MS = 400L
+    }
 }

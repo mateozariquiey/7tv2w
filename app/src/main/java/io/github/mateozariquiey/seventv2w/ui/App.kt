@@ -66,11 +66,14 @@ fun App(viewModel: AppViewModel = viewModel()) {
     }
 
     MaterialTheme(colorScheme = colors) {
-        if (viewModel.channel == null) {
-            HomeScreen(viewModel, addToWhatsApp)
+        if (viewModel.browsing) {
+            // Atrás sale primero del repaso de los elegidos y después de la pantalla.
+            BackHandler {
+                if (viewModel.showOnlySelected) viewModel.toggleShowOnlySelected() else viewModel.closeBrowsing()
+            }
+            EmotesScreen(viewModel)
         } else {
-            BackHandler { viewModel.closeChannel() }
-            ChannelScreen(viewModel)
+            HomeScreen(viewModel, addToWhatsApp)
         }
 
         when (val build = viewModel.build) {
@@ -79,13 +82,13 @@ fun App(viewModel: AppViewModel = viewModel()) {
                 result = build.result,
                 onAdd = { pack ->
                     viewModel.dismissBuildResult()
-                    viewModel.closeChannel()
+                    viewModel.closeBrowsing()
                     addToWhatsApp(pack)
                 },
                 onClose = {
                     viewModel.dismissBuildResult()
                     // Con el pack creado se vuelve al inicio, que es donde aparece.
-                    if (build.result.pack != null) viewModel.closeChannel()
+                    if (build.result.pack != null) viewModel.closeBrowsing()
                 },
             )
             null -> {}

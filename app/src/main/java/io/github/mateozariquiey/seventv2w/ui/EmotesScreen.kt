@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.selection.toggleable
@@ -51,24 +53,24 @@ import io.github.mateozariquiey.seventv2w.seventv.Emote
 import io.github.mateozariquiey.seventv2w.sticker.MAX_STICKERS
 import io.github.mateozariquiey.seventv2w.sticker.MIN_STICKERS
 
-/** Los emotes de un canal, para elegir los que van al pack. */
+/** Los emotes de un canal o de la búsqueda en todo 7TV, para elegir los que van al pack. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ChannelScreen(viewModel: AppViewModel) {
-    val channel = viewModel.channel ?: return
+fun EmotesScreen(viewModel: AppViewModel) {
+    val channel = viewModel.channel
     val animatedCount = viewModel.emotes.count { it.animated }
     val staticCount = viewModel.emotes.size - animatedCount
-    val filter = viewModel.filter.trim()
-    val visible = viewModel.tabEmotes.filter { it.name.contains(filter, ignoreCase = true) }
+    val visible = viewModel.visibleEmotes
     val selected = viewModel.selected
+    val selectedIds = selected.map { it.id }.toSet()
     var askingName by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(channel.displayName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = { Text(channel?.displayName ?: "Todo 7TV", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
-                    IconButton(onClick = viewModel::closeChannel) {
+                    IconButton(onClick = viewModel::closeBrowsing) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
                     }
                 },
@@ -77,14 +79,25 @@ fun ChannelScreen(viewModel: AppViewModel) {
         bottomBar = {
             Surface(tonalElevation = 3.dp) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 8.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        "${selected.size} de $MAX_STICKERS elegidos (mínimo $MIN_STICKERS)",
-                        modifier = Modifier.weight(1f),
-                    )
-                    Button(onClick = { askingName = true }, enabled = selected.size >= MIN_STICKERS) {
+                    // Los elegidos pueden venir de otros canales o búsquedas, así que se pueden repasar aparte.
+                    TextButton(onClick = viewModel::toggleShowOnlySelected, enabled = selected.isNotEmpty()) {
+                        Text(
+                            when {
+                                viewModel.showOnlySelected -> "Ver todos"
+                                selected.size < MIN_STICKERS -> "${selected.size} de $MAX_STICKERS elegidos (mínimo $MIN_STICKERS)"
+                                else -> "Ver los ${selected.size} elegidos (máximo $MAX_STICKERS)"
+                            },
+                        )
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Button(
+                        onClick = { askingName = true },
+                        enabled = selected.size >= MIN_STICKERS,
+                        modifier = Modifier.padding(end = 8.dp),
+                    ) {
                         Text("Crear pack")
                     }
                 }
@@ -96,59 +109,82 @@ fun ChannelScreen(viewModel: AppViewModel) {
             PrimaryTabRow(selectedTabIndex = if (viewModel.showAnimated) 1 else 0) {
                 Tab(
                     selected = !viewModel.showAnimated,
-                    onClick = { viewModel.showAnimated = false },
-                    text = { Text("Estáticos ($staticCount)") },
+                    onClick = { viewModel.selectTab(animated = false) },
+                    // En un canal se sabe cuántos hay. En todo 7TV son demasiados para contarlos.
+                    text = { Text(if (channel != null) "Estáticos ($staticCount)" else "Estáticos") },
                 )
                 Tab(
                     selected = viewModel.showAnimated,
-                    onClick = { viewModel.showAnimated = true },
-                    text = { Text("Animados ($animatedCount)") },
+                    onClick = { viewModel.selectTab(animated = true) },
+                    text = { Text(if (channel != null) "Animados ($animatedCount)" else "Animados") },
                 )
             }
-            OutlinedTextField(
-                value = viewModel.filter,
-                onValueChange = { viewModel.filter = it },
-                label = { Text("Filtrar por nombre") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            )
-            if (!viewModel.showAnimated && animatedCount > 0) {
-                AnimatedAsStaticSwitch(viewModel.animatedAsStatic, viewModel::showAnimatedAsStatic)
+            if (!viewModel.showOnlySelected) {
+                OutlinedTextField(
+                    value = viewModel.filter,
+                    onValueChange = viewModel::changeFilter,
+                    label = { Text(if (channel != null) "Filtrar por nombre" else "Buscar por nombre o etiqueta (cat, pepe…)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+                if (!viewModel.showAnimated && (viewModel.exploring || animatedCount > 0)) {
+                    AnimatedAsStaticSwitch(viewModel.animatedAsStatic, viewModel::showAnimatedAsStatic)
+                }
             }
             when {
+                viewModel.showOnlySelected -> EmoteGrid(viewModel, visible, selectedIds)
                 viewModel.loadingEmotes -> CenteredBox { CircularProgressIndicator() }
-                viewModel.emotes.isEmpty() -> CenteredBox { Text("Este canal no tiene emotes en 7TV.") }
+                channel != null && viewModel.emotes.isEmpty() -> CenteredBox { Text("Este canal no tiene emotes en 7TV.") }
                 visible.isEmpty() -> CenteredBox { Text("No hay emotes que mostrar aquí.") }
-                else -> LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 84.dp),
-                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    items(visible, key = { it.id }) { emote ->
-                        EmoteCell(
-                            emote,
-                            // En la pestaña de estáticos, un animado se ve como quedará: quieto.
-                            frozen = !viewModel.showAnimated,
-                            selected = emote.id in selected,
-                            onClick = { viewModel.toggle(emote) },
-                        )
-                    }
-                }
+                else -> EmoteGrid(viewModel, visible, selectedIds)
             }
         }
     }
 
     if (askingName) {
+        // De nombre se propone el canal o, en todo 7TV, lo que se haya buscado.
+        val baseName = channel?.displayName ?: viewModel.filter.trim().ifEmpty { "Mi pack" }
         PackNameDialog(
-            initialName = if (viewModel.showAnimated) "${channel.displayName} animados" else channel.displayName,
+            initialName = if (viewModel.showAnimated) "$baseName animados" else baseName,
             onCreate = { name ->
                 askingName = false
                 viewModel.createPack(name)
             },
             onCancel = { askingName = false },
         )
+    }
+}
+
+@Composable
+private fun EmoteGrid(viewModel: AppViewModel, emotes: List<Emote>, selectedIds: Set<String>) {
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(minSize = 84.dp),
+        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        items(emotes, key = { it.id }) { emote ->
+            EmoteCell(
+                emote,
+                // En la pestaña de estáticos, un animado se ve como quedará: quieto.
+                frozen = !viewModel.showAnimated,
+                selected = emote.id in selectedIds,
+                onClick = { viewModel.toggle(emote) },
+            )
+        }
+        if (viewModel.canLoadMore && !viewModel.showOnlySelected) {
+            // Ocupa la fila entera, debajo del último emote.
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
+                    if (viewModel.loadingMore) {
+                        CircularProgressIndicator()
+                    } else {
+                        TextButton(onClick = viewModel::loadMore) { Text("Cargar más") }
+                    }
+                }
+            }
+        }
     }
 }
 
