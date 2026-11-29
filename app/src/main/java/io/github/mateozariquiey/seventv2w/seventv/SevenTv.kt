@@ -79,10 +79,12 @@ class SevenTvApi(private val http: OkHttpClient) {
     }
 
     private fun emoteSearch(name: String?, tags: List<String>, kind: EmoteKind, page: Int): List<ScoredEmote> {
-        val filters = when (kind) {
-            EmoteKind.STATIC -> JSONObject().put("animated", false)
-            EmoteKind.ANIMATED -> JSONObject().put("animated", true)
-            EmoteKind.ANY -> JSONObject.NULL
+        // Los emotes que 7TV marca como contenido para adultos se dejan fuera.
+        val filters = JSONObject().put("nsfw", false)
+        when (kind) {
+            EmoteKind.STATIC -> filters.put("animated", false)
+            EmoteKind.ANIMATED -> filters.put("animated", true)
+            EmoteKind.ANY -> {}
         }
         val variables = JSONObject()
             .put("name", name ?: JSONObject.NULL)

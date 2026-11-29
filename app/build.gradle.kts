@@ -1,8 +1,17 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+// La ficha de la firma: un .properties con «archivo» (el almacén PKCS12, relativo a la ficha), «alias» y «contrasena».
+// Por defecto, en ~/.local/share/7tv2w/firma; otra ruta, con -Pseventv2w.firma=… o en ~/.gradle/gradle.properties.
+val fichaFirma = file(
+    providers.gradleProperty("seventv2w.firma")
+        .getOrElse("${System.getProperty("user.home")}/.local/share/7tv2w/firma/firma.properties"),
+)
 
 android {
     namespace = "io.github.mateozariquiey.seventv2w"
@@ -16,6 +25,33 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        create("propia") {
+            if (fichaFirma.isFile) {
+                val ficha = Properties().apply { fichaFirma.inputStream().use(::load) }
+                storeFile = fichaFirma.resolveSibling(ficha.getProperty("archivo"))
+                storeType = "PKCS12"
+                storePassword = ficha.getProperty("contrasena")
+                keyAlias = ficha.getProperty("alias")
+                keyPassword = ficha.getProperty("contrasena") // en PKCS12, la misma que la del almacén
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            // Con otro id, la de depuración (firmada con la clave de depuración del SDK) convive con la
+            // release en el mismo teléfono. WhatsApp las ve como dos apps de stickers distintas.
+            applicationIdSuffix = ".debug"
+            manifestPlaceholders["nombre"] = "7tv2w debug"
+        }
+        release {
+            // Sin la ficha, el APK sale sin firmar (app-release-unsigned.apk) y no se puede instalar.
+            signingConfig = if (fichaFirma.isFile) signingConfigs["propia"] else null
+            manifestPlaceholders["nombre"] = "7tv2w"
+        }
     }
 
     buildFeatures {
@@ -62,3 +98,5 @@ dependencies {
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test:runner:1.7.0")
 }
+
+if (!fichaFirma.isFile) logger.warn("Sin la ficha de la firma ($fichaFirma): la release saldrá sin firmar.")

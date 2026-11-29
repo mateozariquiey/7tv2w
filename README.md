@@ -4,11 +4,16 @@ App de Android que convierte emotes de 7TV en packs de stickers de WhatsApp,
 estáticos y animados. Los emotes se eligen de un canal de Twitch, de la
 búsqueda en todo 7TV o de varios sitios a la vez, para hacer packs por tema.
 
-Es una app de uso personal que, si funciona bien, se publicará como código
-abierto. Existe una parecida,
+Existe una app parecida,
 [7TV-for-WhatsApp](https://github.com/gthvmt/7TV-for-WhatsApp), pero está
 abandonada y en Android 17 se cierra al abrirla. Sirve como referencia de
 ideas, sin copiar su código, que es GPL-3.0.
+
+7tv2w es un proyecto independiente. No está afiliada a 7TV, Twitch ni
+WhatsApp, ni cuenta con su respaldo, y esos nombres son marcas de sus dueños.
+Los emotes pertenecen a quienes los crearon: la app no incluye ninguno, solo
+descarga a tu teléfono los que tú eliges, y lo que hagas con esos stickers es
+cosa tuya.
 
 ## Cómo funciona
 
@@ -62,6 +67,9 @@ estáticos y animados.
   movimiento no baja de 500 KB a 512×512 con ningún codificador. La app prueba
   primero con menos calidad y después quitando fotogramas, corta la animación
   a los 10 segundos, y si aun así no cabe lo deja fuera del pack y lo dice.
+- **Sin contenido para adultos en la búsqueda.** Al buscar en todo 7TV se
+  piden solo los emotes que 7TV no marca como contenido para adultos. Los
+  emotes de un canal se enseñan tal como los tiene el canal.
 - **Los packs son carpetas.** Cada pack es una carpeta con sus WebP, el icono
   y un `pack.json`, dentro del almacenamiento privado de la app. No hay base
   de datos.
@@ -86,11 +94,16 @@ en `~/Android`:
 
 ```bash
 export JAVA_HOME=~/Android/jdk ANDROID_HOME=~/Android/Sdk
-./gradlew assembleDebug            # genera app/build/outputs/apk/debug/app-debug.apk
+./gradlew assembleDebug            # app/build/outputs/apk/debug/app-debug.apk, firmada con la clave de depuración
+./gradlew assembleRelease          # app/build/outputs/apk/release/app-release.apk, firmada con la clave propia
 ./gradlew testDebugUnitTest        # tests que no necesitan Android
 ./gradlew connectedDebugAndroidTest  # tests en un emulador o teléfono conectado
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/release/app-release.apk
 ```
+
+La de depuración (`io.github.mateozariquiey.seventv2w.debug`, «7tv2w debug») y
+la release (`io.github.mateozariquiey.seventv2w`, «7tv2w») conviven en el mismo
+teléfono, y WhatsApp las trata como dos apps de stickers distintas.
 
 Los tests de `app/src/test` cubren lo que es lógica pura (el contenedor WebP,
 la lectura de las respuestas de 7TV y el reparto del límite de tamaño). Los de
@@ -100,3 +113,19 @@ WebP de Android y el `ContentProvider`.
 Con más de un dispositivo conectado por adb, `ANDROID_SERIAL=<dispositivo>`
 elige en cuál se instala y se prueba. Las imágenes de prueba de
 `app/src/test/resources` las genera `tools/fixtures.py`.
+
+## La firma
+
+La release se firma con una clave propia que nunca entra en el repo. Android
+solo instala una versión nueva encima de otra firmada con la misma clave: si
+se pierde, para actualizar la app habrá que desinstalarla, y con ella se van
+sus packs. Para firmar la tuya hace falta una ficha `firma.properties` con
+`archivo` (el almacén PKCS12), `alias` y `contrasena`, en
+`~/.local/share/7tv2w/firma/` o en la ruta que indiques con
+`./gradlew assembleRelease -Pseventv2w.firma=/ruta/firma.properties`. Sin la
+ficha, Gradle avisa y la release sale sin firmar (`app-release-unsigned.apk`),
+que no se puede instalar.
+
+## Licencia
+
+El código se publica con la [licencia MIT](LICENSE).
