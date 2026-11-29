@@ -23,7 +23,10 @@ flowchart LR
 
 Todo ocurre en el teléfono, sin servidor propio ni cuentas. La app busca el
 canal, enseña sus emotes separados en estáticos y animados, y con los que
-elijas crea un pack que se queda guardado en la app. WhatsApp no recibe los
+elijas crea un pack que se queda guardado en la app. Un emote animado también
+puede ir en un pack de estáticos, con el interruptor «Incluir animados en
+fijo», que usa la imagen fija que 7TV guarda de cada uno (su primer
+fotograma). WhatsApp no recibe los
 archivos: se los pide a la app cuando añades el pack y puede volver a pedirlos
 después, así que conviene no borrar de la app los packs que uses.
 

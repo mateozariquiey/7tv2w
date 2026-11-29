@@ -11,11 +11,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -27,6 +30,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,6 +42,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -54,9 +59,7 @@ fun ChannelScreen(viewModel: AppViewModel) {
     val animatedCount = viewModel.emotes.count { it.animated }
     val staticCount = viewModel.emotes.size - animatedCount
     val filter = viewModel.filter.trim()
-    val visible = viewModel.emotes.filter {
-        it.animated == viewModel.showAnimated && it.name.contains(filter, ignoreCase = true)
-    }
+    val visible = viewModel.tabEmotes.filter { it.name.contains(filter, ignoreCase = true) }
     val selected = viewModel.selected
     var askingName by rememberSaveable { mutableStateOf(false) }
 
@@ -109,6 +112,9 @@ fun ChannelScreen(viewModel: AppViewModel) {
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             )
+            if (!viewModel.showAnimated && animatedCount > 0) {
+                AnimatedAsStaticSwitch(viewModel.animatedAsStatic, viewModel::showAnimatedAsStatic)
+            }
             when {
                 viewModel.loadingEmotes -> CenteredBox { CircularProgressIndicator() }
                 viewModel.emotes.isEmpty() -> CenteredBox { Text("Este canal no tiene emotes en 7TV.") }
@@ -121,7 +127,13 @@ fun ChannelScreen(viewModel: AppViewModel) {
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     items(visible, key = { it.id }) { emote ->
-                        EmoteCell(emote, selected = emote.id in selected, onClick = { viewModel.toggle(emote) })
+                        EmoteCell(
+                            emote,
+                            // En la pestaña de estáticos, un animado se ve como quedará: quieto.
+                            frozen = !viewModel.showAnimated,
+                            selected = emote.id in selected,
+                            onClick = { viewModel.toggle(emote) },
+                        )
                     }
                 }
             }
@@ -145,8 +157,24 @@ private fun CenteredBox(content: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) { content() }
 }
 
+/** El interruptor que mete los emotes animados, en fijo, en la pestaña de estáticos. */
 @Composable
-private fun EmoteCell(emote: Emote, selected: Boolean, onClick: () -> Unit) {
+private fun AnimatedAsStaticSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("Incluir animados en fijo", modifier = Modifier.weight(1f))
+        // El toque lo recoge la fila entera, para que también valga pulsar el texto.
+        Switch(checked = checked, onCheckedChange = null)
+    }
+}
+
+@Composable
+private fun EmoteCell(emote: Emote, frozen: Boolean, selected: Boolean, onClick: () -> Unit) {
     Surface(
         selected = selected,
         onClick = onClick,
@@ -155,11 +183,22 @@ private fun EmoteCell(emote: Emote, selected: Boolean, onClick: () -> Unit) {
         border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
     ) {
         Column(Modifier.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            AsyncImage(
-                model = emote.thumbnailUrl,
-                contentDescription = null,
-                modifier = Modifier.fillMaxWidth().aspectRatio(1f).padding(4.dp),
-            )
+            Box {
+                AsyncImage(
+                    model = if (frozen) emote.staticUrl else emote.thumbnailUrl,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxWidth().aspectRatio(1f).padding(4.dp),
+                )
+                if (frozen && emote.animated) {
+                    // Marca los que en origen se mueven, para distinguirlos de los estáticos.
+                    Icon(
+                        Icons.Filled.PlayArrow,
+                        contentDescription = "Animado, en fijo",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.align(Alignment.TopEnd).size(16.dp),
+                    )
+                }
+            }
             Text(
                 emote.name,
                 style = MaterialTheme.typography.labelSmall,

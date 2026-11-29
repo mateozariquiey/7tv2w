@@ -90,6 +90,9 @@ class SevenTvTest {
         assertEquals(listOf(true, false), emotes.map { it.animated })
         assertEquals("https://cdn.7tv.app/emote/01G3WEGZN0000ET2J0MQP5YJ0G/4x.webp", emotes[0].fullUrl)
         assertEquals("https://cdn.7tv.app/emote/01G3WEGZN0000ET2J0MQP5YJ0G/2x.webp", emotes[0].thumbnailUrl)
+        // La imagen fija de un animado es un archivo aparte, y la de un estático, el propio emote.
+        assertEquals("https://cdn.7tv.app/emote/01G3WEGZN0000ET2J0MQP5YJ0G/4x_static.webp", emotes[0].staticUrl)
+        assertEquals(emotes[1].fullUrl, emotes[1].staticUrl)
     }
 
     @Test

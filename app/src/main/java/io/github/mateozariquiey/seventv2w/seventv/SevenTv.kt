@@ -31,6 +31,12 @@ class Emote(
      * pesa cientos de KB. La grande de los estáticos pesa muy poco.
      */
     val thumbnailUrl: String get() = if (animated) "$baseUrl/2x.webp" else fullUrl
+
+    /**
+     * El emote como imagen fija. De los animados, 7TV guarda aparte el primer fotograma, que es
+     * lo que se usa para meter un animado en un pack de estáticos.
+     */
+    val staticUrl: String get() = if (animated) "$baseUrl/4x_static.webp" else fullUrl
 }
 
 /** Cliente de la API pública de 7TV, que no pide autenticación. */

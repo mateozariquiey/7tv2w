@@ -65,8 +65,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         private set
     var showAnimated by mutableStateOf(false)
     var filter by mutableStateOf("")
+    /** Si la pestaña de estáticos enseña también los animados, congelados en su imagen fija. */
+    var animatedAsStatic by mutableStateOf(false)
+        private set
 
-    /** Los emotes elegidos (por su id). Estáticos y animados van aparte porque no se pueden mezclar en un pack. */
+    /**
+     * Los emotes elegidos (por su id), uno por pestaña, porque un pack no puede mezclar stickers
+     * estáticos y animados. En el de estáticos puede haber emotes animados, que entran en fijo.
+     */
     private var selectedStatic by mutableStateOf(emptySet<String>())
     private var selectedAnimated by mutableStateOf(emptySet<String>())
     val selected: Set<String> get() = if (showAnimated) selectedAnimated else selectedStatic
@@ -107,6 +113,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         selectedAnimated = emptySet()
         filter = ""
         showAnimated = false
+        animatedAsStatic = false
         loadingEmotes = true
         // Si había otra carga en marcha, su resultado ya no interesa.
         loadJob?.cancel()
@@ -129,6 +136,23 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         channel = null
     }
 
+    /** Los emotes que se pueden elegir en la pestaña que se está viendo. */
+    val tabEmotes: List<Emote>
+        get() = when {
+            showAnimated -> emotes.filter { it.animated }
+            animatedAsStatic -> emotes
+            else -> emotes.filter { !it.animated }
+        }
+
+    fun showAnimatedAsStatic(show: Boolean) {
+        animatedAsStatic = show
+        if (!show) {
+            // Los animados dejan de verse, así que tampoco pueden quedarse elegidos.
+            val animatedIds = emotes.filter { it.animated }.map { it.id }.toSet()
+            selectedStatic = selectedStatic - animatedIds
+        }
+    }
+
     fun toggle(emote: Emote) {
         val current = selected
         val updated = when {
@@ -144,7 +168,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         if (build != null) return
         val animated = showAnimated
         // En el orden en que salen en la cuadrícula.
-        val chosen = emotes.filter { it.animated == animated && it.id in selected }
+        val chosen = tabEmotes.filter { it.id in selected }
         build = BuildState.Running(0, chosen.size)
         buildJob = viewModelScope.launch {
             try {
