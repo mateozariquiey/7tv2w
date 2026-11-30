@@ -42,6 +42,7 @@
     <string name="filter_by_name">Filter by name</string>
     <string name="search_by_name_or_tag">Search by name or tag (cat, pepe…)</string>
     <string name="animated_as_static">Include animated emotes as stills</string>
+    <string name="static_in_animated">Include static emotes</string>
     <string name="animated_shown_still">Animated, shown as a still</string>
     <string name="channel_has_no_emotes">This channel has no 7TV emotes.</string>
     <string name="no_emotes_here">No emotes to show here.</string>

@@ -1,5 +1,6 @@
 package io.github.mateozariquiey.seventv2w.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -131,7 +132,10 @@ fun EmotesScreen(viewModel: AppViewModel) {
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 )
                 if (!viewModel.showAnimated && (viewModel.exploring || animatedCount > 0)) {
-                    AnimatedAsStaticSwitch(viewModel.animatedAsStatic, viewModel::showAnimatedAsStatic)
+                    MixSwitch(R.string.animated_as_static, viewModel.animatedAsStatic, viewModel::showAnimatedAsStatic)
+                }
+                if (viewModel.showAnimated && (viewModel.exploring || staticCount > 0)) {
+                    MixSwitch(R.string.static_in_animated, viewModel.staticInAnimated, viewModel::showStaticInAnimated)
                 }
             }
             when {
@@ -196,9 +200,12 @@ private fun CenteredBox(content: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) { content() }
 }
 
-/** El interruptor que mete los emotes animados, en fijo, en la pestaña de estáticos. */
+/**
+ * El interruptor que mete en una pestaña los emotes de la otra: los animados, en fijo, en la de
+ * estáticos, o los estáticos, como animación quieta, en la de animados.
+ */
 @Composable
-private fun AnimatedAsStaticSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun MixSwitch(@StringRes label: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -206,7 +213,7 @@ private fun AnimatedAsStaticSwitch(checked: Boolean, onChange: (Boolean) -> Unit
             .padding(horizontal = 16.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(stringResource(R.string.animated_as_static), modifier = Modifier.weight(1f))
+        Text(stringResource(label), modifier = Modifier.weight(1f))
         // El toque lo recoge la fila entera, para que también valga pulsar el texto.
         Switch(checked = checked, onCheckedChange = null)
     }

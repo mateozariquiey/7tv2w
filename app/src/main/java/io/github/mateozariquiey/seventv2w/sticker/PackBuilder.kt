@@ -28,7 +28,7 @@ class PackBuilder(private val http: OkHttpClient, private val store: PackStore) 
 
     /**
      * Crea un pack con [emotes]. En un pack de estáticos, de los emotes animados se usa su imagen
-     * fija. Llama a [onProgress] con el número de emotes terminados cada vez
+     * fija, y en uno de animados, los estáticos entran como una animación quieta. Llama a [onProgress] con el número de emotes terminados cada vez
      * que acaba uno. Los emotes que fallan se dejan fuera y se devuelven en el resultado.
      */
     suspend fun build(
@@ -79,9 +79,14 @@ class PackBuilder(private val http: OkHttpClient, private val store: PackStore) 
 
     private suspend fun convert(emote: Emote, animated: Boolean): Converted {
         // runInterruptible corta la descarga si se cancela la creación del pack.
-        val url = if (animated) emote.fullUrl else emote.staticUrl
+        val moving = animated && emote.animated
+        val url = if (moving) emote.fullUrl else emote.staticUrl
         val source = runInterruptible(Dispatchers.IO) { download(url) }
-        val sticker = if (animated) StickerConverter.convertAnimated(source) else StickerConverter.convertStatic(source)
+        val sticker = when {
+            moving -> StickerConverter.convertAnimated(source)
+            animated -> StickerConverter.convertStaticAsAnimated(source)
+            else -> StickerConverter.convertStatic(source)
+        }
         return Converted(emote.name, sticker)
     }
 

@@ -87,6 +87,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** Si la pestaña de estáticos enseña también los animados, congelados en su imagen fija. */
     var animatedAsStatic by mutableStateOf(false)
         private set
+    /** Si la pestaña de animados enseña también los estáticos, que entran como animación quieta. */
+    var staticInAnimated by mutableStateOf(false)
+        private set
     /** Si la cuadrícula enseña solo los emotes elegidos, para repasarlos o quitar alguno. */
     var showOnlySelected by mutableStateOf(false)
         private set
@@ -94,8 +97,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /**
      * Los emotes elegidos, en el orden en que se eligieron. Se conservan al cambiar de canal o de
      * búsqueda, para poder juntar en un pack emotes de varios sitios. Hay una lista por pestaña
-     * porque un pack no puede mezclar stickers estáticos y animados. En la de estáticos puede
-     * haber emotes animados, que entran en fijo.
+     * porque WhatsApp no deja mezclar stickers estáticos y animados en un pack. En la de estáticos
+     * puede haber emotes animados, que entran en fijo, y en la de animados, estáticos, que entran
+     * como una animación quieta.
      */
     private var selectedStatic by mutableStateOf(emptyList<Emote>())
     private var selectedAnimated by mutableStateOf(emptyList<Emote>())
@@ -191,6 +195,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         if (exploring) reloadExplored()
     }
 
+    fun showStaticInAnimated(show: Boolean) {
+        staticInAnimated = show
+        if (!show) selectedAnimated = selectedAnimated.filter { it.animated }
+        if (exploring) reloadExplored()
+    }
+
     fun toggleShowOnlySelected() {
         showOnlySelected = !showOnlySelected && selected.isNotEmpty()
     }
@@ -242,7 +252,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun exploredKind(): EmoteKind = when {
-        showAnimated -> EmoteKind.ANIMATED
+        showAnimated -> if (staticInAnimated) EmoteKind.ANY else EmoteKind.ANIMATED
         animatedAsStatic -> EmoteKind.ANY
         else -> EmoteKind.STATIC
     }
@@ -252,7 +262,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         get() {
             if (showOnlySelected) return selected
             val ofTab = when {
-                showAnimated -> emotes.filter { it.animated }
+                showAnimated -> if (staticInAnimated) emotes else emotes.filter { it.animated }
                 animatedAsStatic -> emotes
                 else -> emotes.filter { !it.animated }
             }

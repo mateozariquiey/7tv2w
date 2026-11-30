@@ -45,6 +45,9 @@ object StickerConverter {
     private const val MARGIN = 16
     private const val TRAY_ICON_SIZE = 96
 
+    /** Cuánto dura cada uno de los dos fotogramas iguales de un estático metido en un pack animado. */
+    private const val STILL_FRAME_MS = 1000
+
     /** Cuántos fotogramas se comprimen de prueba para estimar lo que ocupará la animación. */
     private const val SAMPLE_FRAMES = 6
 
@@ -60,6 +63,18 @@ object StickerConverter {
             if (bytes.size <= STATIC_MAX_BYTES) return bytes
         }
         throw StickerException(FailureReason.STATIC_TOO_HEAVY)
+    }
+
+    /**
+     * Sticker animado que se ve quieto, para meter un emote estático en un pack de animados.
+     * WhatsApp pide que en un pack animado todos los stickers tengan más de un fotograma, así que
+     * es el sticker estático repetido en dos. Ocupa como mucho 2 × 100 KB, lejos de los 500 KB.
+     */
+    fun convertStaticAsAnimated(source: ByteArray): ByteArray {
+        val still = convertStatic(source)
+        val writer = AnimatedWebpWriter(STICKER_SIZE, STICKER_SIZE)
+        repeat(2) { writer.addFrame(still, STILL_FRAME_MS) }
+        return writer.toByteArray()
     }
 
     /** Icono del pack: una imagen PNG de 96×96 con el primer fotograma del emote. */

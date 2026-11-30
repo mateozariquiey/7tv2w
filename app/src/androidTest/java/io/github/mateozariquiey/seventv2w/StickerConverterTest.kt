@@ -55,6 +55,24 @@ class StickerConverterTest {
     }
 
     @Test
+    fun unEmoteFijoEnUnPackAnimadoEsUnaAnimacionQuieta() {
+        val sticker = StickerConverter.convertStaticAsAnimated(resource("static.webp"))
+
+        // Las reglas de un pack animado: más de un fotograma, al menos 8 ms cada uno, 10 s en total.
+        assertTrue(sticker.size <= ANIMATED_MAX_BYTES)
+        val animation = readWebpAnimation(sticker)!!
+        assertEquals(512 to 512, animation.width to animation.height)
+        assertEquals(2, animation.frames.size)
+        assertTrue(animation.frames.all { it.durationMs >= 8 })
+        assertTrue(animation.frames.sumOf { it.durationMs } <= 10_000)
+        for (frame in animation.frames) {
+            val bitmap = decode(frame.image)
+            assertColor(Color.rgb(0, 200, 0), bitmap.getPixel(256, 256))
+            assertEquals(0, Color.alpha(bitmap.getPixel(0, 0)))
+        }
+    }
+
+    @Test
     fun laAnimacionSeComponeComoLaVeUnNavegador() = runBlocking {
         val sticker = StickerConverter.convertAnimated(resource("animation.webp"))
 
