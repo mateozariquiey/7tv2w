@@ -1,0 +1,91 @@
+<resources>
+    <!-- Comunes -->
+    <string name="add_to_whatsapp">Añadir a WhatsApp</string>
+    <string name="cancel">Cancelar</string>
+    <string name="ok">Vale</string>
+
+    <!-- Inicio -->
+    <string name="twitch_channel">Canal de Twitch</string>
+    <string name="search">Buscar</string>
+    <string name="search_all_7tv">Buscar emotes en todo 7TV</string>
+    <string name="no_channels_found">Ningún canal con ese nombre tiene cuenta en 7TV.</string>
+    <string name="your_packs">Tus packs</string>
+    <string name="no_packs_yet">Todavía no hay ninguno. Busca un canal o busca en todo 7TV, elige emotes y crea el primero.</string>
+    <plurals name="pack_static_stickers">
+        <item quantity="one">%d sticker estático</item>
+        <item quantity="many">%d stickers estáticos</item>
+        <item quantity="other">%d stickers estáticos</item>
+    </plurals>
+    <plurals name="pack_animated_stickers">
+        <item quantity="one">%d sticker animado</item>
+        <item quantity="many">%d stickers animados</item>
+        <item quantity="other">%d stickers animados</item>
+    </plurals>
+    <string name="delete_pack">Borrar el pack</string>
+    <string name="delete_pack_title">¿Borrar «%1$s»?</string>
+    <string name="delete_pack_message">Se borra de esta app. Si ya lo añadiste a WhatsApp, allí puede dejar de funcionar.</string>
+    <string name="delete">Borrar</string>
+
+    <!-- Emotes de un canal o de todo 7TV -->
+    <string name="all_7tv">Todo 7TV</string>
+    <string name="back">Volver</string>
+    <string name="show_all">Ver todos</string>
+    <string name="selected_below_min">%1$d de %2$d elegidos (mínimo %3$d)</string>
+    <string name="show_selected">Ver los %1$d elegidos (máximo %2$d)</string>
+    <string name="create_pack">Crear pack</string>
+    <string name="tab_static">Estáticos</string>
+    <string name="tab_static_count">Estáticos (%1$d)</string>
+    <string name="tab_animated">Animados</string>
+    <string name="tab_animated_count">Animados (%1$d)</string>
+    <string name="filter_by_name">Filtrar por nombre</string>
+    <string name="search_by_name_or_tag">Buscar por nombre o etiqueta (cat, pepe…)</string>
+    <string name="animated_as_static">Incluir animados en fijo</string>
+    <string name="animated_shown_still">Animado, en fijo</string>
+    <string name="channel_has_no_emotes">Este canal no tiene emotes en 7TV.</string>
+    <string name="no_emotes_here">No hay emotes que mostrar aquí.</string>
+    <string name="load_more">Cargar más</string>
+    <string name="default_pack_name">Mi pack</string>
+    <string name="animated_pack_name">%1$s animados</string>
+    <string name="pack_name">Nombre del pack</string>
+    <string name="create">Crear</string>
+
+    <!-- Creación del pack -->
+    <string name="creating_pack">Creando el pack</string>
+    <string name="saving_pack">Guardando el pack…</string>
+    <string name="emotes_converted">%1$d de %2$d emotes convertidos</string>
+    <string name="pack_created">Pack creado</string>
+    <string name="pack_not_created">No se ha creado el pack</string>
+    <plurals name="pack_created_summary">
+        <item quantity="one">«%1$s» tiene %2$d sticker.</item>
+        <item quantity="many">«%1$s» tiene %2$d stickers.</item>
+        <item quantity="other">«%1$s» tiene %2$d stickers.</item>
+    </plurals>
+    <string name="not_enough_stickers">Hacen falta al menos %1$d stickers y no han salido suficientes.</string>
+    <string name="left_out">Se han quedado fuera:</string>
+    <string name="close">Cerrar</string>
+
+    <!-- Por qué un emote se queda fuera del pack -->
+    <string name="failure_download">No se pudo descargar (%1$s)</string>
+    <string name="failure_download_http">No se pudo descargar (respuesta %1$s)</string>
+    <string name="failure_download_too_big">No se pudo descargar (el archivo es demasiado grande)</string>
+    <string name="failure_unreadable_image">No se puede leer la imagen</string>
+    <string name="failure_image_too_large">La imagen es demasiado grande</string>
+    <string name="failure_not_animated">No es un emote animado</string>
+    <string name="failure_animation_too_long">La animación no cabe en 10 segundos</string>
+    <string name="failure_static_too_heavy">No cabe en 100 KB</string>
+    <string name="failure_animated_too_heavy">No cabe en 500 KB ni quitando fotogramas</string>
+    <string name="failure_unknown">Error desconocido</string>
+
+    <!-- Fallos de 7TV, de WhatsApp y del almacenamiento -->
+    <string name="seventv_http_error">7TV respondió %1$s</string>
+    <string name="seventv_unexpected_response">7TV respondió algo inesperado</string>
+    <string name="seventv_error_message">7TV respondió: %1$s</string>
+    <string name="search_failed">No se pudo buscar en 7TV: %1$s</string>
+    <string name="load_emotes_failed">No se pudieron cargar los emotes: %1$s</string>
+    <string name="load_more_failed">No se pudieron cargar más emotes: %1$s</string>
+    <string name="save_pack_failed">No se pudo guardar el pack: %1$s</string>
+    <string name="delete_pack_failed">No se pudo borrar el pack.</string>
+    <string name="whatsapp_rejected">WhatsApp ha rechazado el pack: %1$s</string>
+    <string name="whatsapp_not_installed">WhatsApp no está instalado en este teléfono.</string>
+    <string name="whatsapp_too_old">Esta versión de WhatsApp no admite añadir packs de stickers.</string>
+</resources>

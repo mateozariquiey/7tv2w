@@ -1,131 +1,140 @@
 # 7tv2w
 
-App de Android que convierte emotes de 7TV en packs de stickers de WhatsApp,
-estáticos y animados. Los emotes se eligen de un canal de Twitch, de la
-búsqueda en todo 7TV o de varios sitios a la vez, para hacer packs por tema.
+**English** · [Español](README.es.md)
 
-Existe una app parecida,
-[7TV-for-WhatsApp](https://github.com/gthvmt/7TV-for-WhatsApp), pero está
-abandonada y en Android 17 se cierra al abrirla. Sirve como referencia de
-ideas, sin copiar su código, que es GPL-3.0.
+An Android app that turns 7TV emotes into WhatsApp sticker packs, static and
+animated. You pick emotes from a Twitch channel, from a search across all of
+7TV, or from several places at once, to make packs around a theme.
 
-7tv2w es un proyecto independiente. No está afiliada a 7TV, Twitch ni
-WhatsApp, ni cuenta con su respaldo, y esos nombres son marcas de sus dueños.
-Los emotes pertenecen a quienes los crearon: la app no incluye ninguno, solo
-descarga a tu teléfono los que tú eliges, y lo que hagas con esos stickers es
-cosa tuya.
+There is a similar app,
+[7TV-for-WhatsApp](https://github.com/gthvmt/7TV-for-WhatsApp), but it is
+abandoned and crashes on launch on Android 17. It serves as a source of ideas,
+without copying its code, which is GPL-3.0.
 
-## Cómo funciona
+7tv2w is an independent project. It is not affiliated with or endorsed by 7TV,
+Twitch or WhatsApp, and those names are trademarks of their owners. The emotes
+belong to the people who made them: the app ships none, it only downloads the
+ones you choose to your phone, and what you do with those stickers is up to
+you.
+
+## Install
+
+Download the APK from the
+[latest release](https://github.com/mateozariquiey/7tv2w/releases) and open it
+on your phone. It needs Android 11 or later and WhatsApp installed. The app is
+not in any store, so Android will ask you to allow installing from the browser
+or file manager you opened it with.
+
+## How it works
 
 ```mermaid
 flowchart LR
-    A[Nombre del canal] --> B[Búsqueda de 7TV<br/>nombre → ID de Twitch]
-    B --> C[API de 7TV<br/>emotes del canal]
-    H[Tema o nombre<br/>«cat», «pepe»…] --> I[Búsqueda en todo 7TV<br/>de más a menos usados]
-    C --> D[Elegir emotes<br/>de 3 a 30 por pack]
+    A[Channel name] --> B[7TV search<br/>name → Twitch ID]
+    B --> C[7TV API<br/>channel emotes]
+    H[Theme or name<br/>“cat”, “pepe”…] --> I[Search across 7TV<br/>most used first]
+    C --> D[Pick emotes<br/>3 to 30 per pack]
     I --> D
-    D --> E[Descargar y convertir<br/>WebP 512×512]
-    E --> F[Pack guardado<br/>en el teléfono]
-    F --> G[«Añadir a WhatsApp»]
+    D --> E[Download and convert<br/>512×512 WebP]
+    E --> F[Pack saved<br/>on the phone]
+    F --> G[“Add to WhatsApp”]
 ```
 
-Todo ocurre en el teléfono, sin servidor propio ni cuentas. La app busca el
-canal, enseña sus emotes separados en estáticos y animados, y con los que
-elijas crea un pack que se queda guardado en la app. También se puede buscar
-en todo 7TV, que empieza por los emotes más usados y busca a la vez por nombre
-y por etiqueta. Los emotes elegidos se conservan al cambiar de canal o de
-búsqueda, así que un pack puede juntar emotes de varios sitios. Un emote animado también
-puede ir en un pack de estáticos, con el interruptor «Incluir animados en
-fijo», que usa la imagen fija que 7TV guarda de cada uno (su primer
-fotograma). WhatsApp no recibe los
-archivos: se los pide a la app cuando añades el pack y puede volver a pedirlos
-después, así que conviene no borrar de la app los packs que uses.
+Everything happens on the phone, with no server of its own and no accounts.
+The app looks up the channel, shows its emotes split into static and animated,
+and turns the ones you pick into a pack that stays saved in the app. You can
+also search across all of 7TV, which starts with the most used emotes and
+searches by name and by tag at the same time. Your picks are kept when you
+switch channels or searches, so one pack can mix emotes from several places.
+An animated emote can also go into a static pack with the “Include animated
+emotes as stills” switch, which uses the still image 7TV keeps of each one
+(its first frame). WhatsApp doesn't receive the files: it asks the app for
+them when you add the pack and may ask again later, so don't delete packs you
+use from the app.
 
-## Lo que exige WhatsApp
+## What WhatsApp requires
 
-Cada sticker es un WebP de 512×512 con fondo transparente, de 100 KB como
-máximo si es estático y de 500 KB si es animado (con una duración máxima de
-10 segundos y al menos 8 ms por fotograma). Los packs llevan de 3 a 30
-stickers, un icono de 96×96 que no pase de 50 KB, y no pueden mezclar stickers
-estáticos y animados.
+Each sticker is a 512×512 WebP with a transparent background, at most 100 KB
+if static and 500 KB if animated (with a maximum length of 10 seconds and at
+least 8 ms per frame). Packs hold 3 to 30 stickers and a 96×96 icon no larger
+than 50 KB, and can't mix static and animated stickers.
 
-## Decisiones de arquitectura
+## Architecture decisions
 
-- **Solo 7TV.** Los emotes propios de Twitch quedan fuera. Su API oficial pide
-  registrar una aplicación e iniciar sesión, y con los de 7TV basta.
-- **Sin backend.** La API de 7TV es pública y no pide autenticación, así que la
-  app habla con ella directamente y no hay ningún secreto que guardar.
-- **Conversión en Kotlin, sin librerías nativas.** Android sabe comprimir una
-  imagen a WebP, pero no sabe leer ni escribir los fotogramas de un WebP
-  animado. Un WebP animado es un contenedor con un WebP pequeño por
-  fotograma, así que la app lo desmonta, compone cada fotograma, lo escala a
-  512×512, lo vuelve a comprimir con `Bitmap.compress` y monta el contenedor
-  de nuevo. Medido con emotes reales, el resultado pesa prácticamente lo
-  mismo que con el codificador de animación de `libwebp`, y evita compilar
-  código nativo.
-- **Los animados que no caben se recortan.** Un emote largo o con mucho
-  movimiento no baja de 500 KB a 512×512 con ningún codificador. La app prueba
-  primero con menos calidad y después quitando fotogramas, corta la animación
-  a los 10 segundos, y si aun así no cabe lo deja fuera del pack y lo dice.
-- **Sin contenido para adultos en la búsqueda.** Al buscar en todo 7TV se
-  piden solo los emotes que 7TV no marca como contenido para adultos. Los
-  emotes de un canal se enseñan tal como los tiene el canal.
-- **Los packs son carpetas.** Cada pack es una carpeta con sus WebP, el icono
-  y un `pack.json`, dentro del almacenamiento privado de la app. No hay base
-  de datos.
+- **7TV only.** Twitch's own emotes are left out. Its official API requires
+  registering an application and signing in, and 7TV's emotes are enough.
+- **No backend.** The 7TV API is public and needs no authentication, so the
+  app talks to it directly and there are no secrets to keep.
+- **Conversion in Kotlin, no native libraries.** Android can compress an image
+  to WebP, but it can't read or write the frames of an animated WebP. An
+  animated WebP is a container with a small WebP per frame, so the app takes
+  it apart, composes each frame, scales it to 512×512, compresses it again
+  with `Bitmap.compress` and rebuilds the container. Measured with real
+  emotes, the result is practically the same size as with `libwebp`'s
+  animation encoder, and it avoids compiling native code.
+- **Animated emotes that don't fit get trimmed.** A long emote or one with a
+  lot of motion won't get under 500 KB at 512×512 with any encoder. The app
+  first tries lower quality and then drops frames, cuts the animation at 10
+  seconds, and if it still doesn't fit it leaves it out of the pack and says
+  so.
+- **No adult content in search.** When searching across 7TV, the app only
+  asks for emotes that 7TV doesn't flag as adult content. A channel's emotes
+  are shown as the channel has them.
+- **Packs are folders.** Each pack is a folder with its WebP files, the icon
+  and a `pack.json`, in the app's private storage. There is no database.
 
-## Código
+## Code
 
-Es un proyecto de Gradle con un solo módulo, `app`, en Kotlin y Jetpack
-Compose. El código está en `app/src/main/java/io/github/mateozariquiey/seventv2w`:
+It's a Gradle project with a single module, `app`, in Kotlin and Jetpack
+Compose. The code lives in `app/src/main/java/io/github/mateozariquiey/seventv2w`:
 
-| Paquete | Qué hace |
+| Package | What it does |
 | --- | --- |
-| `seventv` | Cliente de la API de 7TV: buscar canales, listar sus emotes y buscar emotes en todo 7TV. |
-| `webp` | Lee y escribe el contenedor WebP (los trozos RIFF y los fotogramas). |
-| `sticker` | Convierte un emote en sticker y guarda los packs en disco. |
-| `whatsapp` | El `ContentProvider` que WhatsApp consulta y el botón de añadir. |
-| `ui` | Las pantallas, en Compose. |
+| `seventv` | 7TV API client: search channels, list their emotes and search emotes across 7TV. |
+| `webp` | Reads and writes the WebP container (the RIFF chunks and the frames). |
+| `sticker` | Turns an emote into a sticker and saves packs to disk. |
+| `whatsapp` | The `ContentProvider` WhatsApp queries and the add button. |
+| `ui` | The screens, in Compose. |
 
-## Compilar y probar
+## Building and testing
 
-Hacen falta el JDK 21 y el SDK de Android (plataforma 36). En el mini PC están
-en `~/Android`:
+You need JDK 21 and the Android SDK (platform 36), with `JAVA_HOME` and
+`ANDROID_HOME` pointing at them:
 
 ```bash
-export JAVA_HOME=~/Android/jdk ANDROID_HOME=~/Android/Sdk
-./gradlew assembleDebug            # app/build/outputs/apk/debug/app-debug.apk, firmada con la clave de depuración
-./gradlew assembleRelease          # app/build/outputs/apk/release/app-release.apk, firmada con la clave propia
-./gradlew testDebugUnitTest        # tests que no necesitan Android
-./gradlew connectedDebugAndroidTest  # tests en un emulador o teléfono conectado
+export JAVA_HOME=/path/to/jdk ANDROID_HOME=/path/to/android-sdk
+./gradlew assembleDebug            # app/build/outputs/apk/debug/app-debug.apk, signed with the debug key
+./gradlew assembleRelease          # app/build/outputs/apk/release/app-release.apk, signed with the project's own key
+./gradlew testDebugUnitTest        # tests that don't need Android
+./gradlew connectedDebugAndroidTest  # tests on a connected emulator or phone
 adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
-La de depuración (`io.github.mateozariquiey.seventv2w.debug`, «7tv2w debug») y
-la release (`io.github.mateozariquiey.seventv2w`, «7tv2w») conviven en el mismo
-teléfono, y WhatsApp las trata como dos apps de stickers distintas.
+The debug build (`io.github.mateozariquiey.seventv2w.debug`, “7tv2w debug”)
+and the release (`io.github.mateozariquiey.seventv2w`, “7tv2w”) can be
+installed side by side on the same phone, and WhatsApp treats them as two
+different sticker apps.
 
-Los tests de `app/src/test` cubren lo que es lógica pura (el contenedor WebP,
-la lectura de las respuestas de 7TV y el reparto del límite de tamaño). Los de
-`app/src/androidTest` necesitan un dispositivo, porque usan el codificador
-WebP de Android y el `ContentProvider`.
+The tests in `app/src/test` cover the pure logic (the WebP container, parsing
+7TV responses and splitting the size budget). The ones in
+`app/src/androidTest` need a device, because they use Android's WebP encoder
+and the `ContentProvider`.
 
-Con más de un dispositivo conectado por adb, `ANDROID_SERIAL=<dispositivo>`
-elige en cuál se instala y se prueba. Las imágenes de prueba de
-`app/src/test/resources` las genera `tools/fixtures.py`.
+With more than one device connected over adb, `ANDROID_SERIAL=<device>`
+picks which one to install and test on. The test images in
+`app/src/test/resources` are generated by `tools/fixtures.py`.
 
-## La firma
+## Signing
 
-La release se firma con una clave propia que nunca entra en el repo. Android
-solo instala una versión nueva encima de otra firmada con la misma clave: si
-se pierde, para actualizar la app habrá que desinstalarla, y con ella se van
-sus packs. Para firmar la tuya hace falta una ficha `firma.properties` con
-`archivo` (el almacén PKCS12), `alias` y `contrasena`, en
-`~/.local/share/7tv2w/firma/` o en la ruta que indiques con
-`./gradlew assembleRelease -Pseventv2w.firma=/ruta/firma.properties`. Sin la
-ficha, Gradle avisa y la release sale sin firmar (`app-release-unsigned.apk`),
-que no se puede instalar.
+The release is signed with a key of its own that never goes into the repo.
+Android only installs a new version over one signed with the same key: if the
+key is lost, updating the app means uninstalling it, and its packs go with it.
+To sign your own build you need a `firma.properties` file with `archivo` (the
+PKCS12 keystore), `alias` and `contrasena`, in `~/.local/share/7tv2w/firma/`
+or at the path you pass with
+`./gradlew assembleRelease -Pseventv2w.firma=/path/firma.properties`. Without
+that file, Gradle warns you and the release comes out unsigned
+(`app-release-unsigned.apk`), which can't be installed.
 
-## Licencia
+## License
 
-El código se publica con la [licencia MIT](LICENSE).
+The code is released under the [MIT license](LICENSE).

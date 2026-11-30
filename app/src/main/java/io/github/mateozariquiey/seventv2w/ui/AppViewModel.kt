@@ -1,15 +1,18 @@
 package io.github.mateozariquiey.seventv2w.ui
 
 import android.app.Application
+import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.mateozariquiey.seventv2w.R
 import io.github.mateozariquiey.seventv2w.seventv.Channel
 import io.github.mateozariquiey.seventv2w.seventv.Emote
 import io.github.mateozariquiey.seventv2w.seventv.EmoteKind
 import io.github.mateozariquiey.seventv2w.seventv.SevenTvApi
+import io.github.mateozariquiey.seventv2w.seventv.SevenTvException
 import io.github.mateozariquiey.seventv2w.sticker.BuildResult
 import io.github.mateozariquiey.seventv2w.sticker.MAX_STICKERS
 import io.github.mateozariquiey.seventv2w.sticker.PackBuilder
@@ -120,7 +123,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 searchResults = withContext(Dispatchers.IO) { api.searchChannels(text) }
             } catch (e: IOException) {
-                message = "No se pudo buscar en 7TV: ${e.message}"
+                message = getString(R.string.search_failed, describe(e))
             } finally {
                 searching = false
             }
@@ -146,7 +149,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 ensureActive()
                 // Se vuelve al inicio: desde ahí se puede tocar el canal otra vez para reintentar.
                 channel = null
-                message = "No se pudieron cargar los emotes: ${e.message}"
+                message = getString(R.string.load_emotes_failed, describe(e))
             }
         }
     }
@@ -210,7 +213,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 canLoadMore = result.hasMore
             } catch (e: IOException) {
                 ensureActive()
-                message = "No se pudo buscar en 7TV: ${e.message}"
+                message = getString(R.string.search_failed, describe(e))
             }
             loadingEmotes = false
         }
@@ -232,7 +235,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 canLoadMore = result.hasMore
             } catch (e: IOException) {
                 ensureActive()
-                message = "No se pudieron cargar más emotes: ${e.message}"
+                message = getString(R.string.load_more_failed, describe(e))
             }
             loadingMore = false
         }
@@ -289,11 +292,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 build = BuildState.Finished(result)
             } catch (e: IOException) {
                 build = null
-                message = "No se pudo guardar el pack: ${e.message}"
+                message = getString(R.string.save_pack_failed, describe(e))
             } catch (e: StickerException) {
                 // El icono del pack sale del primer sticker, y generarlo también puede fallar.
                 build = null
-                message = "No se pudo guardar el pack: ${e.message}"
+                message = getString(R.string.save_pack_failed, getString(e.reason.textRes(), e.detail.orEmpty()))
             }
         }
     }
@@ -314,11 +317,23 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val deleted = withContext(Dispatchers.IO) { store.delete(pack.id) }
             packs = withContext(Dispatchers.IO) { store.list() }
-            if (!deleted) message = "No se pudo borrar el pack."
+            if (!deleted) message = getString(R.string.delete_pack_failed)
         }
     }
 
     fun trayIconFile(pack: StickerPack): File = store.trayIconFile(pack)
+
+    private fun getString(@StringRes id: Int, vararg args: Any): String = getApplication<Application>().getString(id, *args)
+
+    /** Lo que se sabe de un fallo de red, para ponerlo detrás de la frase que lo explica. */
+    private fun describe(e: IOException): String = when (e) {
+        is SevenTvException -> when (e.problem) {
+            SevenTvException.Problem.HTTP_ERROR -> getString(R.string.seventv_http_error, e.detail.orEmpty())
+            SevenTvException.Problem.UNEXPECTED_RESPONSE -> getString(R.string.seventv_unexpected_response)
+            SevenTvException.Problem.ERROR_MESSAGE -> getString(R.string.seventv_error_message, e.detail.orEmpty())
+        }
+        else -> e.message.toString()
+    }
 
     private companion object {
         const val SEARCH_DELAY_MS = 400L

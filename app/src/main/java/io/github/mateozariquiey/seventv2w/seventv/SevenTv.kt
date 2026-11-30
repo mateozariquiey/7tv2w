@@ -41,6 +41,15 @@ class Emote(
     val staticUrl: String get() = if (animated) "$baseUrl/4x_static.webp" else fullUrl
 }
 
+/**
+ * 7TV ha contestado con un error o con algo que no se entiende. La interfaz lo explica según
+ * [problem], y [detail] (el código HTTP o el mensaje de 7TV) va dentro sin traducir.
+ */
+class SevenTvException(val problem: Problem, val detail: String? = null, cause: Throwable? = null) :
+    IOException(listOfNotNull(problem.name, detail).joinToString(": "), cause) {
+    enum class Problem { HTTP_ERROR, UNEXPECTED_RESPONSE, ERROR_MESSAGE }
+}
+
 /** Qué emotes se piden al buscar en todo 7TV. */
 enum class EmoteKind { STATIC, ANIMATED, ANY }
 
@@ -104,7 +113,7 @@ class SevenTvApi(private val http: OkHttpClient) {
             .toString()
             .toRequestBody("application/json".toMediaType())
         http.newCall(Request.Builder().url(url).post(body).build()).execute().use { response ->
-            if (!response.isSuccessful) throw IOException("7TV respondió ${response.code}")
+            if (!response.isSuccessful) throw SevenTvException(SevenTvException.Problem.HTTP_ERROR, response.code.toString())
             return response.body!!.string()
         }
     }
@@ -115,7 +124,7 @@ class SevenTvApi(private val http: OkHttpClient) {
         http.newCall(request).execute().use { response ->
             // 404 es que ese ID de Twitch no tiene cuenta en 7TV.
             if (response.code == 404) return emptyList()
-            if (!response.isSuccessful) throw IOException("7TV respondió ${response.code}")
+            if (!response.isSuccessful) throw SevenTvException(SevenTvException.Problem.HTTP_ERROR, response.code.toString())
             return parsed { parseEmotes(response.body!!.string()) }
         }
     }
@@ -124,7 +133,7 @@ class SevenTvApi(private val http: OkHttpClient) {
     private inline fun <T> parsed(parse: () -> T): T = try {
         parse()
     } catch (e: JSONException) {
-        throw IOException("7TV respondió algo inesperado", e)
+        throw SevenTvException(SevenTvException.Problem.UNEXPECTED_RESPONSE, cause = e)
     }
 
     private companion object {
@@ -198,7 +207,7 @@ fun parseEmoteSearch(json: String): List<ScoredEmote> {
     val root = JSONObject(json)
     val errors = root.optJSONArray("errors")
     if (errors != null && errors.length() > 0) {
-        throw IOException("7TV respondió: ${errors.getJSONObject(0).text("message")}")
+        throw SevenTvException(SevenTvException.Problem.ERROR_MESSAGE, errors.getJSONObject(0).text("message"))
     }
     val items = root.optJSONObject("data")?.optJSONObject("emotes")?.optJSONObject("search")?.optJSONArray("items")
         ?: return emptyList()

@@ -41,10 +41,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import io.github.mateozariquiey.seventv2w.R
 import io.github.mateozariquiey.seventv2w.seventv.Channel
 import io.github.mateozariquiey.seventv2w.sticker.StickerPack
 
@@ -70,7 +73,7 @@ fun HomeScreen(viewModel: AppViewModel, onAddToWhatsApp: (StickerPack) -> Unit) 
                 OutlinedTextField(
                     value = viewModel.query,
                     onValueChange = { viewModel.query = it },
-                    label = { Text("Canal de Twitch") },
+                    label = { Text(stringResource(R.string.twitch_channel)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { search() }),
@@ -78,7 +81,7 @@ fun HomeScreen(viewModel: AppViewModel, onAddToWhatsApp: (StickerPack) -> Unit) 
                         if (viewModel.searching) {
                             CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
                         } else {
-                            IconButton(onClick = search) { Icon(Icons.Default.Search, contentDescription = "Buscar") }
+                            IconButton(onClick = search) { Icon(Icons.Default.Search, contentDescription = stringResource(R.string.search)) }
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
@@ -87,25 +90,25 @@ fun HomeScreen(viewModel: AppViewModel, onAddToWhatsApp: (StickerPack) -> Unit) 
             item {
                 // Para packs por tema (gatos, pepes…), que juntan emotes de muchos canales.
                 OutlinedButton(onClick = viewModel::explore, modifier = Modifier.fillMaxWidth()) {
-                    Text("Buscar emotes en todo 7TV")
+                    Text(stringResource(R.string.search_all_7tv))
                 }
             }
 
             val results = viewModel.searchResults
             if (results != null) {
                 if (results.isEmpty()) {
-                    item { Text("Ningún canal con ese nombre tiene cuenta en 7TV.") }
+                    item { Text(stringResource(R.string.no_channels_found)) }
                 }
                 items(results, key = { "canal-" + it.twitchId }) { channel ->
                     ChannelRow(channel, onClick = { viewModel.openChannel(channel) })
                 }
             }
 
-            item { Text("Tus packs", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp)) }
+            item { Text(stringResource(R.string.your_packs), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp)) }
             if (viewModel.packs.isEmpty()) {
                 item {
                     Text(
-                        "Todavía no hay ninguno. Busca un canal o busca en todo 7TV, elige emotes y crea el primero.",
+                        stringResource(R.string.no_packs_yet),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -124,15 +127,15 @@ fun HomeScreen(viewModel: AppViewModel, onAddToWhatsApp: (StickerPack) -> Unit) 
     viewModel.packs.firstOrNull { it.id == packToDeleteId }?.let { pack ->
         AlertDialog(
             onDismissRequest = { packToDeleteId = null },
-            title = { Text("¿Borrar «${pack.name}»?") },
-            text = { Text("Se borra de esta app. Si ya lo añadiste a WhatsApp, allí puede dejar de funcionar.") },
+            title = { Text(stringResource(R.string.delete_pack_title, pack.name)) },
+            text = { Text(stringResource(R.string.delete_pack_message)) },
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.deletePack(pack)
                     packToDeleteId = null
-                }) { Text("Borrar") }
+                }) { Text(stringResource(R.string.delete)) }
             },
-            dismissButton = { TextButton(onClick = { packToDeleteId = null }) { Text("Cancelar") } },
+            dismissButton = { TextButton(onClick = { packToDeleteId = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 }
@@ -163,15 +166,19 @@ private fun PackCard(pack: StickerPack, trayIcon: Any, onAdd: () -> Unit, onDele
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Text(pack.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
-                        "${pack.stickers.size} stickers ${if (pack.animated) "animados" else "estáticos"}",
+                        pluralStringResource(
+                            if (pack.animated) R.plurals.pack_animated_stickers else R.plurals.pack_static_stickers,
+                            pack.stickers.size,
+                            pack.stickers.size,
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                IconButton(onClick = onDelete) { Icon(Icons.Default.Delete, contentDescription = "Borrar el pack") }
+                IconButton(onClick = onDelete) { Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.delete_pack)) }
             }
             Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.CenterEnd) {
-                Button(onClick = onAdd) { Text("Añadir a WhatsApp") }
+                Button(onClick = onAdd) { Text(stringResource(R.string.add_to_whatsapp)) }
             }
         }
     }

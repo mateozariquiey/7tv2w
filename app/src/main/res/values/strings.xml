@@ -1,0 +1,92 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Textos de la interfaz en inglés, el idioma por defecto. Los de values-es son los mismos en español. -->
+
+    <!-- Comunes -->
+    <string name="add_to_whatsapp">Add to WhatsApp</string>
+    <string name="cancel">Cancel</string>
+    <string name="ok">OK</string>
+
+    <!-- Inicio -->
+    <string name="twitch_channel">Twitch channel</string>
+    <string name="search">Search</string>
+    <string name="search_all_7tv">Search emotes across 7TV</string>
+    <string name="no_channels_found">No channel with that name has a 7TV account.</string>
+    <string name="your_packs">Your packs</string>
+    <string name="no_packs_yet">None yet. Find a channel or search all of 7TV, pick some emotes and create your first pack.</string>
+    <plurals name="pack_static_stickers">
+        <item quantity="one">%d static sticker</item>
+        <item quantity="other">%d static stickers</item>
+    </plurals>
+    <plurals name="pack_animated_stickers">
+        <item quantity="one">%d animated sticker</item>
+        <item quantity="other">%d animated stickers</item>
+    </plurals>
+    <string name="delete_pack">Delete pack</string>
+    <string name="delete_pack_title">Delete “%1$s”?</string>
+    <string name="delete_pack_message">It will be removed from this app. If you already added it to WhatsApp, it may stop working there.</string>
+    <string name="delete">Delete</string>
+
+    <!-- Emotes de un canal o de todo 7TV -->
+    <string name="all_7tv">All of 7TV</string>
+    <string name="back">Back</string>
+    <string name="show_all">Show all</string>
+    <!-- Las cadenas con tools:ignore="PluralsCandidate" no necesitan plural: el número que va delante
+         de la palabra es el máximo de stickers o una cantidad que nunca baja del mínimo, que es 3. -->
+    <string name="selected_below_min" tools:ignore="PluralsCandidate">%1$d of %2$d selected (min. %3$d)</string>
+    <string name="show_selected" tools:ignore="PluralsCandidate">Show %1$d selected (max. %2$d)</string>
+    <string name="create_pack">Create pack</string>
+    <string name="tab_static">Static</string>
+    <string name="tab_static_count">Static (%1$d)</string>
+    <string name="tab_animated">Animated</string>
+    <string name="tab_animated_count">Animated (%1$d)</string>
+    <string name="filter_by_name">Filter by name</string>
+    <string name="search_by_name_or_tag">Search by name or tag (cat, pepe…)</string>
+    <string name="animated_as_static">Include animated emotes as stills</string>
+    <string name="animated_shown_still">Animated, shown as a still</string>
+    <string name="channel_has_no_emotes">This channel has no 7TV emotes.</string>
+    <string name="no_emotes_here">No emotes to show here.</string>
+    <string name="load_more">Load more</string>
+    <string name="default_pack_name">My pack</string>
+    <string name="animated_pack_name">%1$s animated</string>
+    <string name="pack_name">Pack name</string>
+    <string name="create">Create</string>
+
+    <!-- Creación del pack -->
+    <string name="creating_pack">Creating pack</string>
+    <string name="saving_pack">Saving pack…</string>
+    <string name="emotes_converted" tools:ignore="PluralsCandidate">%1$d of %2$d emotes converted</string>
+    <string name="pack_created">Pack created</string>
+    <string name="pack_not_created">Pack not created</string>
+    <plurals name="pack_created_summary">
+        <item quantity="one">“%1$s” has %2$d sticker.</item>
+        <item quantity="other">“%1$s” has %2$d stickers.</item>
+    </plurals>
+    <string name="not_enough_stickers" tools:ignore="PluralsCandidate">A pack needs at least %1$d stickers, and not enough could be made.</string>
+    <string name="left_out">Left out:</string>
+    <string name="close">Close</string>
+
+    <!-- Por qué un emote se queda fuera del pack. Los que llevan %1$s reciben un detalle sin traducir. -->
+    <string name="failure_download">Download failed (%1$s)</string>
+    <string name="failure_download_http">Download failed (HTTP %1$s)</string>
+    <string name="failure_download_too_big">Download failed (file too big)</string>
+    <string name="failure_unreadable_image">Can\'t read the image</string>
+    <string name="failure_image_too_large">The image is too large</string>
+    <string name="failure_not_animated">Not an animated emote</string>
+    <string name="failure_animation_too_long">The animation doesn\'t fit in 10 seconds</string>
+    <string name="failure_static_too_heavy">Doesn\'t fit in 100 KB</string>
+    <string name="failure_animated_too_heavy">Doesn\'t fit in 500 KB, even dropping frames</string>
+    <string name="failure_unknown">Unknown error</string>
+
+    <!-- Fallos de 7TV, de WhatsApp y del almacenamiento -->
+    <string name="seventv_http_error">7TV returned %1$s</string>
+    <string name="seventv_unexpected_response">7TV sent an unexpected response</string>
+    <string name="seventv_error_message">7TV said: %1$s</string>
+    <string name="search_failed">Couldn\'t search 7TV: %1$s</string>
+    <string name="load_emotes_failed">Couldn\'t load the emotes: %1$s</string>
+    <string name="load_more_failed">Couldn\'t load more emotes: %1$s</string>
+    <string name="save_pack_failed">Couldn\'t save the pack: %1$s</string>
+    <string name="delete_pack_failed">Couldn\'t delete the pack.</string>
+    <string name="whatsapp_rejected">WhatsApp rejected the pack: %1$s</string>
+    <string name="whatsapp_not_installed">WhatsApp isn\'t installed on this phone.</string>
+    <string name="whatsapp_too_old">This version of WhatsApp can\'t add sticker packs.</string>
+</resources>

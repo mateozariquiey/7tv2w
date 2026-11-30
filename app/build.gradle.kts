@@ -51,6 +51,11 @@ android {
             // Sin la ficha, el APK sale sin firmar (app-release-unsigned.apk) y no se puede instalar.
             signingConfig = if (fichaFirma.isFile) signingConfigs["propia"] else null
             manifestPlaceholders["nombre"] = "7tv2w"
+            // R8 quita del APK el código y los recursos de las librerías que la app no usa, y lo deja
+            // en una quinta parte. Las reglas de cada librería vienen dentro de ella.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
     }
 

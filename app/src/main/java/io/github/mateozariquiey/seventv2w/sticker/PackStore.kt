@@ -72,13 +72,13 @@ class PackStore(private val root: File) {
         )
         val temp = File(root, TEMP_PREFIX + id)
         try {
-            if (!temp.mkdirs()) throw IOException("No se pudo crear la carpeta del pack")
+            if (!temp.mkdirs()) throw IOException("mkdirs: $temp")
             for ((sticker, content) in pack.stickers.zip(stickers)) {
                 File(temp, sticker.fileName).writeBytes(content.second)
             }
             File(temp, TRAY_ICON_FILE).writeBytes(trayIcon)
             File(temp, DESCRIPTION_FILE).writeText(toJson(pack).toString())
-            if (!temp.renameTo(File(root, id))) throw IOException("No se pudo guardar el pack")
+            if (!temp.renameTo(File(root, id))) throw IOException("rename: $temp")
         } finally {
             temp.deleteRecursively()
         }

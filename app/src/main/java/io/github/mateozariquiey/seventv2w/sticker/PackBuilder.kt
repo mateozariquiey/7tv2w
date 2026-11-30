@@ -1,6 +1,7 @@
 package io.github.mateozariquiey.seventv2w.sticker
 
 import io.github.mateozariquiey.seventv2w.seventv.Emote
+import io.github.mateozariquiey.seventv2w.webp.WebpFormatException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -14,8 +15,8 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
 
-/** Un emote que se quedó fuera del pack, con el motivo. */
-class FailedEmote(val name: String, val reason: String)
+/** Un emote que se quedó fuera del pack, con el motivo y, a veces, un detalle técnico sin traducir. */
+class FailedEmote(val name: String, val reason: FailureReason, val detail: String? = null)
 
 /** [pack] es null si no salieron stickers suficientes para formar un pack. */
 class BuildResult(val pack: StickerPack?, val failed: List<FailedEmote>)
@@ -50,7 +51,17 @@ class PackBuilder(private val http: OkHttpClient, private val store: PackStore) 
 
         val converted = results.mapNotNull { (_, result) -> result.getOrNull() }
         val failed = results.mapNotNull { (emote, result) ->
-            result.exceptionOrNull()?.let { FailedEmote(emote.name, it.message ?: "Error desconocido") }
+            result.exceptionOrNull()?.let { error ->
+                if (error is StickerException) {
+                    FailedEmote(emote.name, error.reason, error.detail)
+                } else if (error is WebpFormatException) {
+                    // El archivo no es un WebP bien formado.
+                    FailedEmote(emote.name, FailureReason.UNREADABLE_IMAGE)
+                } else {
+                    // Un fallo que no se esperaba: se enseña su mensaje tal cual, si lo tiene.
+                    FailedEmote(emote.name, FailureReason.UNKNOWN, error.message)
+                }
+            }
         }
         if (converted.size < MIN_STICKERS) return@coroutineScope BuildResult(null, failed)
 
@@ -77,14 +88,16 @@ class PackBuilder(private val http: OkHttpClient, private val store: PackStore) 
     private fun download(url: String): ByteArray {
         try {
             http.newCall(Request.Builder().url(url).build()).execute().use { response ->
-                if (!response.isSuccessful) throw IOException("respuesta ${response.code}")
+                if (!response.isSuccessful) {
+                    throw StickerException(FailureReason.DOWNLOAD_HTTP_ERROR, response.code.toString())
+                }
                 // Se lee con tope, para que una respuesta descomunal no agote la memoria.
                 val source = response.body!!.source()
-                if (source.request(MAX_DOWNLOAD_BYTES + 1)) throw IOException("el archivo es demasiado grande")
+                if (source.request(MAX_DOWNLOAD_BYTES + 1)) throw StickerException(FailureReason.DOWNLOAD_TOO_BIG)
                 return source.buffer.readByteArray()
             }
         } catch (e: IOException) {
-            throw IOException("No se pudo descargar (${e.message})", e)
+            throw StickerException(FailureReason.DOWNLOAD_FAILED, e.message.toString())
         }
     }
 

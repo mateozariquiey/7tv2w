@@ -44,11 +44,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import io.github.mateozariquiey.seventv2w.R
 import io.github.mateozariquiey.seventv2w.seventv.Emote
 import io.github.mateozariquiey.seventv2w.sticker.MAX_STICKERS
 import io.github.mateozariquiey.seventv2w.sticker.MIN_STICKERS
@@ -68,10 +70,10 @@ fun EmotesScreen(viewModel: AppViewModel) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(channel?.displayName ?: "Todo 7TV", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = { Text(channel?.displayName ?: stringResource(R.string.all_7tv), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     IconButton(onClick = viewModel::closeBrowsing) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
             )
@@ -86,9 +88,10 @@ fun EmotesScreen(viewModel: AppViewModel) {
                     TextButton(onClick = viewModel::toggleShowOnlySelected, enabled = selected.isNotEmpty()) {
                         Text(
                             when {
-                                viewModel.showOnlySelected -> "Ver todos"
-                                selected.size < MIN_STICKERS -> "${selected.size} de $MAX_STICKERS elegidos (mínimo $MIN_STICKERS)"
-                                else -> "Ver los ${selected.size} elegidos (máximo $MAX_STICKERS)"
+                                viewModel.showOnlySelected -> stringResource(R.string.show_all)
+                                selected.size < MIN_STICKERS ->
+                                    stringResource(R.string.selected_below_min, selected.size, MAX_STICKERS, MIN_STICKERS)
+                                else -> stringResource(R.string.show_selected, selected.size, MAX_STICKERS)
                             },
                         )
                     }
@@ -98,7 +101,7 @@ fun EmotesScreen(viewModel: AppViewModel) {
                         enabled = selected.size >= MIN_STICKERS,
                         modifier = Modifier.padding(end = 8.dp),
                     ) {
-                        Text("Crear pack")
+                        Text(stringResource(R.string.create_pack))
                     }
                 }
             }
@@ -111,19 +114,19 @@ fun EmotesScreen(viewModel: AppViewModel) {
                     selected = !viewModel.showAnimated,
                     onClick = { viewModel.selectTab(animated = false) },
                     // En un canal se sabe cuántos hay. En todo 7TV son demasiados para contarlos.
-                    text = { Text(if (channel != null) "Estáticos ($staticCount)" else "Estáticos") },
+                    text = { Text(if (channel != null) stringResource(R.string.tab_static_count, staticCount) else stringResource(R.string.tab_static)) },
                 )
                 Tab(
                     selected = viewModel.showAnimated,
                     onClick = { viewModel.selectTab(animated = true) },
-                    text = { Text(if (channel != null) "Animados ($animatedCount)" else "Animados") },
+                    text = { Text(if (channel != null) stringResource(R.string.tab_animated_count, animatedCount) else stringResource(R.string.tab_animated)) },
                 )
             }
             if (!viewModel.showOnlySelected) {
                 OutlinedTextField(
                     value = viewModel.filter,
                     onValueChange = viewModel::changeFilter,
-                    label = { Text(if (channel != null) "Filtrar por nombre" else "Buscar por nombre o etiqueta (cat, pepe…)") },
+                    label = { Text(stringResource(if (channel != null) R.string.filter_by_name else R.string.search_by_name_or_tag)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 )
@@ -134,8 +137,8 @@ fun EmotesScreen(viewModel: AppViewModel) {
             when {
                 viewModel.showOnlySelected -> EmoteGrid(viewModel, visible, selectedIds)
                 viewModel.loadingEmotes -> CenteredBox { CircularProgressIndicator() }
-                channel != null && viewModel.emotes.isEmpty() -> CenteredBox { Text("Este canal no tiene emotes en 7TV.") }
-                visible.isEmpty() -> CenteredBox { Text("No hay emotes que mostrar aquí.") }
+                channel != null && viewModel.emotes.isEmpty() -> CenteredBox { Text(stringResource(R.string.channel_has_no_emotes)) }
+                visible.isEmpty() -> CenteredBox { Text(stringResource(R.string.no_emotes_here)) }
                 else -> EmoteGrid(viewModel, visible, selectedIds)
             }
         }
@@ -143,9 +146,9 @@ fun EmotesScreen(viewModel: AppViewModel) {
 
     if (askingName) {
         // De nombre se propone el canal o, en todo 7TV, lo que se haya buscado.
-        val baseName = channel?.displayName ?: viewModel.filter.trim().ifEmpty { "Mi pack" }
+        val baseName = channel?.displayName ?: viewModel.filter.trim().ifEmpty { stringResource(R.string.default_pack_name) }
         PackNameDialog(
-            initialName = if (viewModel.showAnimated) "$baseName animados" else baseName,
+            initialName = if (viewModel.showAnimated) stringResource(R.string.animated_pack_name, baseName) else baseName,
             onCreate = { name ->
                 askingName = false
                 viewModel.createPack(name)
@@ -180,7 +183,7 @@ private fun EmoteGrid(viewModel: AppViewModel, emotes: List<Emote>, selectedIds:
                     if (viewModel.loadingMore) {
                         CircularProgressIndicator()
                     } else {
-                        TextButton(onClick = viewModel::loadMore) { Text("Cargar más") }
+                        TextButton(onClick = viewModel::loadMore) { Text(stringResource(R.string.load_more)) }
                     }
                 }
             }
@@ -203,7 +206,7 @@ private fun AnimatedAsStaticSwitch(checked: Boolean, onChange: (Boolean) -> Unit
             .padding(horizontal = 16.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Incluir animados en fijo", modifier = Modifier.weight(1f))
+        Text(stringResource(R.string.animated_as_static), modifier = Modifier.weight(1f))
         // El toque lo recoge la fila entera, para que también valga pulsar el texto.
         Switch(checked = checked, onCheckedChange = null)
     }
@@ -229,7 +232,7 @@ private fun EmoteCell(emote: Emote, frozen: Boolean, selected: Boolean, onClick:
                     // Marca los que en origen se mueven, para distinguirlos de los estáticos.
                     Icon(
                         Icons.Filled.PlayArrow,
-                        contentDescription = "Animado, en fijo",
+                        contentDescription = stringResource(R.string.animated_shown_still),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.align(Alignment.TopEnd).size(16.dp),
                     )
@@ -252,7 +255,7 @@ private fun PackNameDialog(initialName: String, onCreate: (String) -> Unit, onCa
     var name by rememberSaveable { mutableStateOf(initialName) }
     AlertDialog(
         onDismissRequest = onCancel,
-        title = { Text("Nombre del pack") },
+        title = { Text(stringResource(R.string.pack_name)) },
         text = {
             OutlinedTextField(
                 value = name,
@@ -262,8 +265,8 @@ private fun PackNameDialog(initialName: String, onCreate: (String) -> Unit, onCa
             )
         },
         confirmButton = {
-            TextButton(onClick = { onCreate(name.trim()) }, enabled = name.isNotBlank()) { Text("Crear") }
+            TextButton(onClick = { onCreate(name.trim()) }, enabled = name.isNotBlank()) { Text(stringResource(R.string.create)) }
         },
-        dismissButton = { TextButton(onClick = onCancel) { Text("Cancelar") } },
+        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) } },
     )
 }

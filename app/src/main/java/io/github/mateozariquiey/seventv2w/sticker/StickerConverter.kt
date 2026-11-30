@@ -18,8 +18,26 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** El emote no se puede convertir en sticker. El mensaje es para enseñárselo a quien usa la app. */
-class StickerException(message: String) : Exception(message)
+/** Por qué un emote se queda fuera del pack. La interfaz lo convierte en texto en el idioma del teléfono. */
+enum class FailureReason {
+    DOWNLOAD_FAILED,
+    DOWNLOAD_HTTP_ERROR,
+    DOWNLOAD_TOO_BIG,
+    UNREADABLE_IMAGE,
+    IMAGE_TOO_LARGE,
+    NOT_ANIMATED,
+    ANIMATION_TOO_LONG,
+    STATIC_TOO_HEAVY,
+    ANIMATED_TOO_HEAVY,
+    UNKNOWN,
+}
+
+/**
+ * El emote no se puede convertir en sticker, por [reason]. [detail] es un dato técnico sin traducir
+ * que acompaña a algunos motivos, como el código HTTP de una descarga fallida.
+ */
+class StickerException(val reason: FailureReason, val detail: String? = null) :
+    Exception(listOfNotNull(reason.name, detail).joinToString(": "))
 
 /** Convierte la imagen de un emote (un WebP de 7TV) en un sticker con el formato de WhatsApp. */
 object StickerConverter {
@@ -41,7 +59,7 @@ object StickerConverter {
             val bytes = compress(sticker, quality)
             if (bytes.size <= STATIC_MAX_BYTES) return bytes
         }
-        throw StickerException("No cabe en 100 KB")
+        throw StickerException(FailureReason.STATIC_TOO_HEAVY)
     }
 
     /** Icono del pack: una imagen PNG de 96×96 con el primer fotograma del emote. */
@@ -59,13 +77,13 @@ object StickerConverter {
      * queda corta, lo corrige y prueba con el siguiente intento.
      */
     suspend fun convertAnimated(source: ByteArray): ByteArray {
-        val animation = readWebpAnimation(source) ?: throw StickerException("No es un emote animado")
+        val animation = readWebpAnimation(source) ?: throw StickerException(FailureReason.NOT_ANIMATED)
         if (animation.width > MAX_SOURCE_SIDE || animation.height > MAX_SOURCE_SIDE) {
-            throw StickerException("La imagen es demasiado grande")
+            throw StickerException(FailureReason.IMAGE_TOO_LARGE)
         }
         val allDurations = displayDurations(animation.frames.map { it.durationMs })
         val durations = allDurations.take(framesWithinMaxDuration(allDurations))
-        if (durations.size < 2) throw StickerException("La animación no cabe en 10 segundos")
+        if (durations.size < 2) throw StickerException(FailureReason.ANIMATION_TOO_LONG)
 
         val sticker = Bitmap.createBitmap(STICKER_SIZE, STICKER_SIZE, Bitmap.Config.ARGB_8888)
         var bytesPerFrame = estimateBytesPerFrame(animation, durations.size, sticker)
@@ -98,7 +116,7 @@ object StickerConverter {
             bytesPerFrame = bytesPerFrame.mapValues { it.value * max(correction, 1.0) }
             planIndex = choosePlan(durations.size, bytesPerFrame, estimateLimit, tried)
         }
-        throw StickerException("No cabe en 500 KB ni quitando fotogramas")
+        throw StickerException(FailureReason.ANIMATED_TOO_HEAVY)
     }
 
     /** Comprime unos pocos fotogramas repartidos por la animación con cada calidad y hace la media. */
@@ -159,9 +177,9 @@ private fun decode(image: ByteArray): Bitmap {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(image, 0, image.size, bounds)
     if (bounds.outWidth > MAX_SOURCE_SIDE || bounds.outHeight > MAX_SOURCE_SIDE) {
-        throw StickerException("La imagen es demasiado grande")
+        throw StickerException(FailureReason.IMAGE_TOO_LARGE)
     }
-    return BitmapFactory.decodeByteArray(image, 0, image.size) ?: throw StickerException("No se puede leer la imagen")
+    return BitmapFactory.decodeByteArray(image, 0, image.size) ?: throw StickerException(FailureReason.UNREADABLE_IMAGE)
 }
 
 /**
